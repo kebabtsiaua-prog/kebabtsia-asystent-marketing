@@ -10,6 +10,7 @@ import { dueNag, markSent, movePush, nextDay, pullSheet, type Push } from "../_s
 import { serviceAccount } from "../_shared/sheets.ts";
 import { type Trello, trelloSummary } from "../_shared/trello.ts";
 import { vidgukySummary } from "../_shared/vidguky.ts";
+import { oplatyTick, onGroupCallback, onGroupMessage } from "../_shared/oplaty.ts";
 import { getPdr, markSentNote, pdrDue, savePdr, type Step, STEPS, tickStep } from "../_shared/pdr.ts";
 
 const HOUR = 3600_000;
@@ -201,6 +202,8 @@ const HELP = "Пиши мені звичайними словами: «нага�
 
 // deno-lint-ignore no-explicit-any
 async function onMessage(msg: any) {
+  // Groups: only the payments chat, and only once it is switched on (see _shared/oplaty.ts). The assistant itself stays private.
+  if (msg.chat?.type === "group" || msg.chat?.type === "supergroup") return await onGroupMessage(msg);
   if (msg.chat?.type !== "private") return;
   const chat = msg.chat.id;
   const text: string = (msg.text ?? msg.caption ?? "").trim();
@@ -297,6 +300,7 @@ async function onDocument(chat: number, me: Person, doc: any, caption: string) {
 
 // deno-lint-ignore no-explicit-any
 async function onCallback(cb: any) {
+  if (await onGroupCallback(cb)) return;
   const me = await person(cb.from.id);
   const chat = cb.message?.chat?.id;
   const msgId = cb.message?.message_id;
@@ -436,7 +440,7 @@ async function tick() {
     nagged++;
   }
 
-  return { ok: true, sent, nagged, missed, sheet: await sheetTick(now), pushes: await pushNags(now), pdr: await pdrTick(now), files: await outbox(now), digest: await morning() };
+  return { ok: true, sent, nagged, missed, sheet: await sheetTick(now), pushes: await pushNags(now), pdr: await pdrTick(now), files: await outbox(now), digest: await morning(), oplaty: await oplatyTick(now) };
 }
 
 // Pushes from the plan: reminders keep coming (evening before, an hour before, then after the time) until «Надіслав».

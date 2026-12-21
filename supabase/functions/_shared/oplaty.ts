@@ -1,0 +1,310 @@
+// «Оплати»: the bot inside the team's payments group chat.
+// One request (an invoice PDF, or a card request with a card number) = one bot card, sent once as a reply and then
+// only edited. One pinned list of what is unpaid, also only edited. A photo/screenshot sent as a reply to a request
+// (or to its card) marks it paid. Mon–Fri at 12:00 one reminder about unpaid FOP invoices, yesterday's is deleted.
+// Nothing happens until as_kv 'oplaty' has enabled=true and the chat id: until then the bot only notes the chat
+// silently in as_kv 'oplaty_seen'. Business data (names, sums, requisites) lives only in the database, never in code.
+import Anthropic from "npm:@anthropic-ai/sdk@0.133.0";
+import { activeLocations, b64, db, esc, type Location } from "./common.ts";
+import { tg, tgFile } from "./telegram.ts";
+import { kyiv, kyivDay } from "./time.ts";
+
+type Cfg = { chat_id: number; enabled: boolean; pin_msg_id?: number; remind_msg_id?: number; remind_day?: string; tag?: string };
+type Op = {
+  id: number; chat_id: number; msg_id: number; card_msg_id: number | null; kind: "fop" | "card"; status: "open" | "paid" | "cancelled";
+  author: string; file_name: string | null; sum: number | null; recipient: string | null; purpose: string | null; edrpou: string | null;
+  location: string | null; paid_by: string | null; paid_at: string | null; proof: string | null; created_at: string;
+};
+
+async function kvGet<T>(key: string): Promise<T | null> {
+  const { data } = await db.from("as_kv").select("value").eq("key", key).maybeSingle();
+  return (data?.value as T) ?? null;
+}
+async function kvSet(key: string, value: unknown) {
+  await db.from("as_kv").upsert({ key, value, updated_at: new Date().toISOString() });
+}
+
+const who = (u: { first_name?: string; last_name?: string; username?: string } | undefined) =>
+  [u?.first_name, u?.last_name].filter(Boolean).join(" ") || u?.username || "хтось";
+const money = (n: number | null) => n == null ? "сума ?" : `${n.toLocaleString("uk-UA", { maximumFractionDigits: 2 }).replace(/ /g, " ")} грн`;
+const CARD_RE = /(?:\d[ -]?){15}\d/;
+
+// t.me/c links work only in supergroups (ids that start with -100).
+function link(chat: number, msg: number): string | null {
+  const s = String(chat);
+  return s.startsWith("-100") ? `https://t.me/c/${s.slice(4)}/${msg}` : null;
+}
+
+function findLocation(text: string, locs: Location[]): string | null {
+  const t = text.toLowerCase();
+  for (const l of locs) {
+    for (const a of [l.name, ...(l.aliases ?? [])]) if (a && a.length > 3 && t.includes(a.toLowerCase())) return l.name;
+  }
+  return null;
+}
+
+// Reads the invoice/act with Claude: sum, recipient, purpose, ЄДРПОУ/ІПН, document type. A hint only:
+// the file itself stays in the chat for Соломія, the card says «за файлом» when unsure.
+// deno-lint-ignore no-explicit-any
+async function readFile(file: any): Promise<{ sum: number | null; recipient: string | null; purpose: string | null; edrpou: string | null; doc: string }> {
+  const empty = { sum: null, recipient: null, purpose: null, edrpou: null, doc: "інше" };
+  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!apiKey || (file.file_size ?? 0) > 15_000_000) return empty;
+  try {
+    const { bytes } = await tgFile(file.file_id);
+    const isPdf = (file.mime_type ?? "").includes("pdf") || /\.pdf$/i.test(file.file_name ?? "");
+    const source = { type: "base64", media_type: isPdf ? "application/pdf" : (file.mime_type ?? "image/jpeg"), data: b64(bytes) };
+    const client = new Anthropic({ apiKey });
+    // deno-lint-ignore no-explicit-any
+    const res: any = await client.messages.create({
+      model: "claude-haiku-5-5",
+      max_tokens: 400,
+      messages: [{
+        role: "user",
+        content: [
+          // deno-lint-ignore no-explicit-any
+          { type: isPdf ? "document" : "image", source } as any,
+          {
+            type: "text",
+            text: "Це український платіжний документ. Відповідай ТІЛЬКИ JSON без пояснень: " +
+              '{"doc":"рахунок|акт|видаткова|інше","sum":число до сплати з ПДВ або null,"recipient":"постачальник (хто отримує гроші), коротко, напр. ФОП Іваненко І.І.","purpose":"за що, до 60 символів","edrpou":"ЄДРПОУ/ІПН постачальника або null"}',
+          },
+        ],
+      }],
+    });
+    // deno-lint-ignore no-explicit-any
+    const text = res.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
+    const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    const sum = typeof j.sum === "number" ? j.sum : Number(String(j.sum ?? "").replace(/[^\d.,]/g, "").replace(",", ".")) || null;
+    return { sum, recipient: j.recipient || null, purpose: j.purpose || null, edrpou: j.edrpou ? String(j.edrpou).replace(/\D/g, "") || null : null, doc: j.doc || "інше" };
+  } catch (e) {
+    console.error("oplaty readFile", e);
+    return empty;
+  }
+}
+
+function cardText(o: Op): string {
+  const head = o.kind === "fop" ? `🧾 <b>№${o.id} · ФОП</b>` : `💳 <b>№${o.id} · На картку</b>`;
+  const lines = [head, `Сума: ${o.sum == null ? "за файлом" : money(o.sum)}`];
+  if (o.recipient) lines.push(`Кому: ${esc(o.recipient)}`);
+  if (o.purpose) lines.push(`За що: ${esc(o.purpose)}`);
+  if (o.kind === "fop") lines.push(`Заклад: ${o.location ? esc(o.location) : "❔ не вказано"}`);
+  lines.push("");
+  if (o.status === "paid") lines.push(`✅ Оплачено${o.paid_by ? `, ${esc(o.paid_by)}` : ""}${o.proof ? "" : " (без скріна)"}`);
+  else if (o.status === "cancelled") lines.push(`✖ Не потрібно${o.paid_by ? ` (${esc(o.paid_by)})` : ""}`);
+  else lines.push(o.kind === "fop" ? "⏳ Чекає оплати. Скрін оплати надішли відповіддю на файл." : "⏳ Чекає оплати на картку.");
+  return lines.join("\n");
+}
+
+function cardButtons(o: Op) {
+  if (o.status !== "open") return [[{ text: "↩ Повернути в неоплачені", callback_data: `op:undo:${o.id}` }]];
+  const row = [{ text: "✅ Оплачено", callback_data: `op:paid:${o.id}` }];
+  const second = [{ text: "✖ Не треба", callback_data: `op:no:${o.id}` }];
+  if (o.kind === "fop") second.unshift({ text: o.location ? "Змінити заклад" : "Вказати заклад", callback_data: `op:loc:${o.id}` });
+  return [row, second];
+}
+
+async function editCard(o: Op) {
+  if (!o.card_msg_id) return;
+  await tg("editMessageText", {
+    chat_id: o.chat_id, message_id: o.card_msg_id, text: cardText(o), parse_mode: "HTML",
+    reply_markup: { inline_keyboard: cardButtons(o) }, link_preview_options: { is_disabled: true },
+  });
+}
+
+async function openOps(chat: number): Promise<Op[]> {
+  const { data } = await db.from("as_oplaty").select("*").eq("chat_id", chat).eq("status", "open").order("id");
+  return (data ?? []) as Op[];
+}
+
+function line(o: Op): string {
+  const url = link(o.chat_id, o.msg_id);
+  const what = [o.sum == null ? null : money(o.sum), o.recipient, o.kind === "fop" ? (o.location ?? "заклад ❔") : null].filter(Boolean).map((s) => esc(String(s))).join(" · ");
+  const n = url ? `<a href="${url}">№${o.id}</a>` : `№${o.id}`;
+  return `• ${n} ${what || esc(o.file_name ?? "")}`;
+}
+
+// The one pinned list. Edited in place; created and pinned only when it is missing.
+async function refreshPin(cfg: Cfg) {
+  const ops = await openOps(cfg.chat_id);
+  const fop = ops.filter((o) => o.kind === "fop");
+  const card = ops.filter((o) => o.kind === "card");
+  const sum = (xs: Op[]) => xs.reduce((s, o) => s + (o.sum ?? 0), 0);
+  const parts = ["📌 <b>Неоплачене</b> (бот оновлює цей список сам)"];
+  parts.push(fop.length ? `\n<b>ФОП (${fop.length}, ${money(sum(fop))})</b>\n${fop.map(line).join("\n")}` : "\n<b>ФОП</b>: усе оплачено ✅");
+  parts.push(card.length ? `\n<b>На картку (${card.length}, ${money(sum(card))})</b>\n${card.map(line).join("\n")}` : "\n<b>На картку</b>: усе оплачено ✅");
+  const p = kyiv(new Date());
+  parts.push(`\n<i>Оновлено ${String(p.h).padStart(2, "0")}:${String(p.mi).padStart(2, "0")}</i>`);
+  const text = parts.join("\n").slice(0, 4000);
+  if (cfg.pin_msg_id) {
+    const r = await tg("editMessageText", { chat_id: cfg.chat_id, message_id: cfg.pin_msg_id, text, parse_mode: "HTML", link_preview_options: { is_disabled: true } });
+    if (r.ok || String(r.description).includes("not modified")) return;
+  }
+  const sent = await tg("sendMessage", { chat_id: cfg.chat_id, text, parse_mode: "HTML", disable_notification: true, link_preview_options: { is_disabled: true } });
+  const id = sent.result?.message_id;
+  if (!id) return;
+  await tg("pinChatMessage", { chat_id: cfg.chat_id, message_id: id, disable_notification: true });
+  await kvSet("oplaty", { ...cfg, pin_msg_id: id });
+}
+
+async function create(cfg: Cfg, row: Partial<Op>, replyTo: number) {
+  const { data } = await db.from("as_oplaty").insert(row).select().single();
+  if (!data) return;
+  const o = data as Op;
+  const sent = await tg("sendMessage", {
+    chat_id: cfg.chat_id, text: cardText(o), parse_mode: "HTML", disable_notification: true,
+    reply_parameters: { message_id: replyTo, allow_sending_without_reply: true },
+    reply_markup: { inline_keyboard: cardButtons(o) }, link_preview_options: { is_disabled: true },
+  });
+  if (sent.result?.message_id) await db.from("as_oplaty").update({ card_msg_id: sent.result.message_id }).eq("id", o.id);
+  await refreshPin(cfg);
+}
+
+// Every message in a group or supergroup comes here. Returns quietly unless this is the enabled payments chat.
+// deno-lint-ignore no-explicit-any
+export async function onGroupMessage(msg: any) {
+  const chat = msg.chat.id as number;
+  const cfg = await kvGet<Cfg>("oplaty");
+  if (!cfg?.enabled || cfg.chat_id !== chat) {
+    const seen = (await kvGet<Record<string, string>>("oplaty_seen")) ?? {};
+    if (!seen[String(chat)]) await kvSet("oplaty_seen", { ...seen, [String(chat)]: msg.chat.title ?? "" });
+    return;
+  }
+  if (msg.from?.is_bot) return;
+  const text: string = (msg.text ?? msg.caption ?? "").trim();
+  const author = who(msg.from);
+  const photo = msg.photo?.length ? msg.photo[msg.photo.length - 1] : null;
+  const imageDoc = msg.document && String(msg.document.mime_type ?? "").startsWith("image/") ? msg.document : null;
+
+  // A screenshot sent as a reply to the request or to its card = paid.
+  const reply = msg.reply_to_message?.message_id as number | undefined;
+  if (reply && (photo || imageDoc)) {
+    const { data } = await db.from("as_oplaty").select("*").eq("chat_id", chat).or(`msg_id.eq.${reply},card_msg_id.eq.${reply}`).maybeSingle();
+    if (data && (data as Op).status === "open") {
+      const { data: upd } = await db.from("as_oplaty").update({ status: "paid", paid_by: author, paid_at: new Date().toISOString(), proof: String(msg.message_id) })
+        .eq("id", (data as Op).id).select().single();
+      if (upd) await editCard(upd as Op);
+      await refreshPin(cfg);
+      return;
+    }
+  }
+
+  // Changes about FOPs written in the chat: saved quietly for Claude, who keeps the «заклад → ФОП» list.
+  if (text && /фоп/i.test(text) && !msg.document && !CARD_RE.test(text)) {
+    const owner = (await db.from("as_people").select("tg_id").eq("role", "owner").maybeSingle()).data?.tg_id;
+    if (owner) await db.from("as_inbox").insert({ tg_id: owner, kind: "fop", text: `${author}: ${text}`.slice(0, 2000) });
+  }
+
+  const locs = await activeLocations();
+
+  // An invoice/act file (PDF) = a FOP request. Acts from a supplier already in the list are closing documents, not new payments.
+  const isPdf = msg.document && ((msg.document.mime_type ?? "").includes("pdf") || /\.pdf$/i.test(msg.document.file_name ?? ""));
+  if (isPdf && !reply) {
+    const r = await readFile(msg.document);
+    if (r.doc === "акт" || r.doc === "видаткова") {
+      if (r.edrpou) {
+        const since = new Date(Date.now() - 60 * 24 * 3600_000).toISOString();
+        const { count } = await db.from("as_oplaty").select("id", { count: "exact", head: true }).eq("chat_id", chat).eq("edrpou", r.edrpou).gte("created_at", since);
+        if (count) return;
+      }
+    }
+    await create(cfg, {
+      chat_id: chat, msg_id: msg.message_id, kind: "fop", status: "open", author, file_name: msg.document.file_name ?? null,
+      sum: r.sum, recipient: r.recipient, purpose: r.purpose, edrpou: r.edrpou, location: findLocation(`${text} ${msg.document.file_name ?? ""}`, locs),
+    }, msg.message_id);
+    return;
+  }
+
+  // A card request: text with a card number («локація / за що / сума / номер картки»).
+  if (text && CARD_RE.test(text) && !reply) {
+    const sums = [...text.replace(CARD_RE, "").matchAll(/(\d[\d\s]{0,9}(?:[.,]\d{1,2})?)\s*(?:грн|₴|uah)?/gi)]
+      .map((m) => Number(m[1].replace(/\s/g, "").replace(",", "."))).filter((n) => n >= 10);
+    const purpose = text.replace(CARD_RE, "").split(/\n|\//).map((s) => s.trim()).filter((s) => s && !/^\d[\d\s.,]*(грн|₴)?$/i.test(s)).join(" · ").slice(0, 80);
+    await create(cfg, {
+      chat_id: chat, msg_id: msg.message_id, kind: "card", status: "open", author,
+      sum: sums.length ? Math.max(...sums) : null, recipient: null, purpose: purpose || null, location: findLocation(text, locs),
+    }, msg.message_id);
+  }
+}
+
+// Buttons on the cards. Anyone in the payments chat may press them; returns false for other chats.
+// deno-lint-ignore no-explicit-any
+export async function onGroupCallback(cb: any): Promise<boolean> {
+  const data = String(cb.data ?? "");
+  if (!data.startsWith("op:")) return false;
+  const cfg = await kvGet<Cfg>("oplaty");
+  const chat = cb.message?.chat?.id;
+  const done = (text?: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, ...(text ? { text } : {}) });
+  if (!cfg?.enabled || cfg.chat_id !== chat) {
+    await done();
+    return true;
+  }
+  const [, action, idS, arg] = data.split(":");
+  const { data: row } = await db.from("as_oplaty").select("*").eq("id", +idS).eq("chat_id", chat).maybeSingle();
+  if (!row) {
+    await done("Не знайшов цю оплату");
+    return true;
+  }
+  let o = row as Op;
+  const save = async (patch: Partial<Op>) => {
+    const { data: u } = await db.from("as_oplaty").update(patch).eq("id", o.id).select().single();
+    if (u) o = u as Op;
+  };
+  const by = who(cb.from);
+
+  if (action === "loc") {
+    const locs = await activeLocations();
+    const rows: { text: string; callback_data: string }[][] = [];
+    locs.forEach((l, i) => {
+      const b = { text: l.name.slice(0, 30), callback_data: `op:set:${o.id}:${l.id}` };
+      if (i % 2 === 0) rows.push([b]);
+      else rows[rows.length - 1].push(b);
+    });
+    rows.push([{ text: "← Назад", callback_data: `op:back:${o.id}` }]);
+    await tg("editMessageReplyMarkup", { chat_id: chat, message_id: o.card_msg_id, reply_markup: { inline_keyboard: rows } });
+    await done("Який заклад?");
+    return true;
+  }
+  if (action === "set") {
+    const l = (await activeLocations()).find((x) => x.id === +arg);
+    if (l) await save({ location: l.name });
+    await done(l ? `Заклад: ${l.name}` : undefined);
+  } else if (action === "paid") {
+    await save({ status: "paid", paid_by: by, paid_at: new Date().toISOString() });
+    await done("Позначено як оплачене");
+  } else if (action === "no") {
+    await save({ status: "cancelled", paid_by: by, paid_at: new Date().toISOString() });
+    await done("Прибрано зі списку");
+  } else if (action === "undo") {
+    await save({ status: "open", paid_by: null, paid_at: null, proof: null });
+    await done("Повернуто в неоплачені");
+  } else {
+    await done();
+  }
+  await editCard(o);
+  await refreshPin(cfg);
+  return true;
+}
+
+// From the every-minute tick: Mon–Fri at 12:00 one reminder about unpaid FOP invoices; yesterday's is deleted.
+export async function oplatyTick(now: number): Promise<string> {
+  const cfg = await kvGet<Cfg>("oplaty");
+  if (!cfg?.enabled) return "off";
+  const p = kyiv(new Date(now));
+  const today = kyivDay(new Date(now));
+  if (p.wd === 0 || p.wd === 6 || p.h < 12 || cfg.remind_day === today) return "not now";
+  const fop = (await openOps(cfg.chat_id)).filter((o) => o.kind === "fop");
+  const next: Cfg = { ...cfg, remind_day: today };
+  if (cfg.remind_msg_id) await tg("deleteMessage", { chat_id: cfg.chat_id, message_id: cfg.remind_msg_id });
+  delete next.remind_msg_id;
+  if (fop.length) {
+    const total = fop.reduce((s, o) => s + (o.sum ?? 0), 0);
+    const tag = cfg.tag ? `${cfg.tag}, ` : "";
+    const text = `🕛 ${tag}час оплат: неоплачених рахунків ФОП ${fop.length} на ${money(total)}. Список у закріпленому повідомленні, скрін оплати надсилай відповіддю на файл.`;
+    const sent = await tg("sendMessage", { chat_id: cfg.chat_id, text, ...(cfg.pin_msg_id ? { reply_parameters: { message_id: cfg.pin_msg_id, allow_sending_without_reply: true } } : {}) });
+    if (sent.result?.message_id) next.remind_msg_id = sent.result.message_id;
+  }
+  await kvSet("oplaty", next);
+  await refreshPin(next);
+  return fop.length ? `reminded ${fop.length}` : "nothing unpaid";
+}
