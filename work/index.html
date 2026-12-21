@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Кебабця WORK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Unbounded:wght@600&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* Screen «День» of «Кебабця WORK», from the approved mockup (work-referensy-den.html, tab «3. День»). */
+:root{
+  --bg:#F3F7F6;--card:#fff;--ink:#15302F;--mut:#56706E;--line:#E8EFEE;--box:#8AA3A0;
+  --t:#14AFA8;--td:#0B6F6B;--tl:#E3F6F5;--focus:#0F7F7A;--p:#F49AB9;--pd:#A12E5B;--pl:#FDEAF1;
+  --red:#B42318;--redl:#FDE7E7;--chip:#EEF3F2;--done:#7F9592;--strike:#B9C9C7;
+  --sh:0 1px 2px rgba(11,111,107,.06),0 6px 16px rgba(11,111,107,.08);
+}
+:root[data-theme="dark"]{
+  --bg:#0F1A19;--card:#172524;--ink:#EAF4F3;--mut:#9DB5B2;--line:#253937;--box:#7E9895;
+  --tl:#173A38;--focus:#0F6E6A;--pl:#3A1F2A;--pd:#F49AB9;--red:#FF8A80;--redl:#3B1F1D;--chip:#22403D;--done:#8EA5A2;--strike:#4F6866;
+  --sh:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--t);outline-offset:2px}
+.wrap{max-width:480px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 20px calc(120px + env(safe-area-inset-bottom))}
+.offline{position:sticky;top:0;z-index:5;background:#FFF1D6;color:#6A4400;font-weight:700;font-size:13px;text-align:center;padding:8px;border-radius:0 0 12px 12px}
+.demo{background:var(--pl);color:var(--pd);font-size:13px;font-weight:700;border-radius:14px;padding:10px 14px;margin:0 0 14px}
+.ahead{display:flex;align-items:center;justify-content:space-between;margin:14px 0 18px;min-height:44px}
+.ahead img{height:34px;width:auto}
+:root[data-theme="dark"] .ahead img{filter:invert(1)}
+.me{width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;font:800 15px Manrope,sans-serif;color:var(--td)}
+:root[data-theme="dark"] .me{color:#7FD3CE}
+.date{font-size:13px;color:var(--mut);font-weight:600}
+.hello{font:600 28px/1.2 Unbounded,sans-serif;margin:4px 0 20px;letter-spacing:-.01em;overflow-wrap:anywhere}
+/* focus card */
+.focus{background:var(--focus);color:#fff;border-radius:24px;padding:18px;display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:center}
+.focus .lbl{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:#D2F1EF}
+.ring{position:relative;width:104px;height:104px}
+.ring svg{transform:rotate(-90deg);display:block}
+.ring circle.v{transition:stroke-dasharray .4s ease}
+.ring .val{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .val b{font:600 28px/1 Unbounded,sans-serif}
+.ring .val span{display:block;font-size:12px;color:#D2F1EF;margin-top:2px}
+.mini{display:grid;gap:10px;min-width:0}
+.mini div{display:flex;align-items:center;gap:10px;font-size:14px;color:#E6F7F6}
+.mini i{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none}
+.mini b{font:600 17px Unbounded,sans-serif;color:#fff;margin-left:auto}
+/* sections */
+.sect{display:flex;justify-content:space-between;align-items:baseline;margin:24px 0 10px}
+.sect h2{margin:0;font-size:17px;font-weight:800}
+.sect span{font-size:13px;color:var(--mut);font-weight:700}
+.needs{background:var(--pl);border-radius:24px;padding:6px}
+.nrow{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:12px}
+.nrow+.nrow{margin-top:6px}
+.nrow .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--redl);color:var(--red)}
+.t{font-weight:700;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.s{font-size:13px;color:var(--mut);margin-top:2px}
+.s .late{color:var(--red);font-weight:700}
+.arr{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--td);box-shadow:inset 0 0 0 1.5px var(--td);transition:background .15s,transform .1s}
+:root[data-theme="dark"] .arr{color:#7FD3CE;box-shadow:inset 0 0 0 1.5px #7FD3CE}
+.calm{background:var(--card);border-radius:24px;padding:16px;display:flex;gap:12px;align-items:center;box-shadow:var(--sh);font-size:14px;color:var(--mut)}
+.calm i{width:40px;height:40px;border-radius:50%;background:var(--tl);color:var(--td);display:grid;place-items:center;flex:none}
+:root[data-theme="dark"] .calm i{color:#7FD3CE}
+/* chips */
+.chips{display:flex;gap:6px}
+.chip{flex:1 1 0;justify-content:center;height:44px;padding:0 6px 0 10px;border-radius:999px;background:var(--card);display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;box-shadow:var(--sh);white-space:nowrap;transition:background .15s}
+.chip em{font-style:normal;min-width:22px;height:22px;border-radius:999px;background:var(--chip);display:grid;place-items:center;font-size:12px;padding:0 5px}
+.chip[aria-selected="true"]{background:#15302F;color:#fff}
+:root[data-theme="dark"] .chip[aria-selected="true"]{background:#EAF4F3;color:#0F1A19}
+.chip[aria-selected="true"] em{background:var(--t);color:#062B29}
+/* task list */
+.list{background:var(--card);border-radius:24px;padding:4px 16px;margin-top:12px;box-shadow:var(--sh)}
+.task{display:grid;grid-template-columns:44px 1fr;gap:4px;padding:6px 0;align-items:start}
+.task+.task{border-top:1px solid var(--line)}
+.task .body{padding:8px 0}
+.task.d .t{color:var(--done);text-decoration:line-through;text-decoration-color:var(--strike)}
+.cbx{width:44px;height:44px;display:grid;place-items:center;margin-left:-10px;transition:transform .1s}
+.cb{width:24px;height:24px;border-radius:50%;border:2px solid var(--box);display:grid;place-items:center;transition:background .15s,border-color .15s}
+.cb.on{background:var(--t);border-color:var(--t)}
+.cbx[aria-busy="true"] .cb{opacity:.5}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:800;margin-top:6px;background:var(--pl);color:var(--pd)}
+.pill:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.empty{padding:18px 0;color:var(--mut);font-size:14px}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+/* states */
+.sk{background:linear-gradient(90deg,var(--chip),var(--card),var(--chip));background-size:200% 100%;border-radius:18px}
+.err{background:var(--card);border-radius:24px;padding:20px;box-shadow:var(--sh);margin-top:16px}
+.err h2{margin:0 0 6px;font-size:17px}
+.err p{margin:0 0 14px;color:var(--mut);font-size:14px}
+.btn{height:48px;padding:0 20px;border-radius:999px;background:var(--td);color:#fff;font-weight:800}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(104px + env(safe-area-inset-bottom));max-width:448px;margin:0 auto;background:#15302F;color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;z-index:9;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.toast button{margin-left:auto;color:#7FD3CE;font-weight:800;min-height:44px;padding:0 6px}
+/* dock */
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:calc(100% - 32px);max-width:448px;height:72px;background:var(--card);border-radius:28px;box-shadow:0 10px 30px rgba(11,111,107,.16),0 1px 2px rgba(0,0,0,.05);display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;align-items:center;padding:0 6px;z-index:6}
+:root[data-theme="dark"] .dock{background:#17302E;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.dock button{display:grid;justify-items:center;gap:3px;font-size:11px;font-weight:700;color:#5F7875;min-height:56px;align-content:center}
+:root[data-theme="dark"] .dock button{color:#9DB5B2}
+.dock button[aria-current="page"]{color:var(--td)}
+:root[data-theme="dark"] .dock button[aria-current="page"]{color:#7FD3CE}
+.dock .pi{width:44px;height:30px;border-radius:999px;display:grid;place-items:center}
+.dock button[aria-current="page"] .pi{background:var(--tl)}
+.dock .plus{justify-self:center;width:60px;height:60px;border-radius:50%;background:var(--p);color:#3A0F20;display:grid;place-items:center;box-shadow:0 8px 18px rgba(224,69,123,.35);margin-top:-30px;border:4px solid var(--bg)}
+@media (prefers-reduced-motion:no-preference){
+  .sk{animation:sh 1.2s linear infinite}
+  .chip:active,.arr:active,.cbx:active,.btn:active,.dock button:active{transform:scale(.98)}
+}
+@keyframes sh{to{background-position:-200% 0}}
+.toast[hidden],.offline[hidden]{display:none}
+.me:empty{visibility:hidden}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div id="offline" class="offline" hidden role="status">Немає інтернету. Покажу зміни, щойно зʼявиться звʼязок.</div>
+<main class="wrap" id="app" aria-busy="true">
+  <div class="ahead"><img src="logo.png" alt="Кебабця" width="96" height="34"><span class="me" id="me" aria-hidden="true"></span></div>
+  <div id="demo"></div>
+  <div class="date" id="date">&nbsp;</div>
+  <h1 class="hello" id="hello">&nbsp;</h1>
+  <div id="content">
+    <span class="sr">Завантажую день…</span>
+    <div class="sk" style="height:180px;border-radius:24px"></div>
+    <div class="sk" style="height:22px;width:40%;margin:28px 0 12px"></div>
+    <div class="sk" style="height:76px;border-radius:24px"></div>
+    <div class="sk" style="height:22px;width:40%;margin:28px 0 12px"></div>
+    <div class="sk" style="height:220px;border-radius:24px"></div>
+  </div>
+</main>
+<div id="toast" class="toast" hidden role="status"></div>
+<nav class="dock" aria-label="Меню">
+  <button type="button" aria-current="page"><span class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></span>День</button>
+  <button type="button" data-soon="Структура"><span class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1.5"/><rect x="2" y="17" width="6" height="5" rx="1.5"/><rect x="16" y="17" width="6" height="5" rx="1.5"/><path d="M12 7v5M5 17v-2.5a2.5 2.5 0 0 1 2.5-2.5h9a2.5 2.5 0 0 1 2.5 2.5V17"/></svg></span>Структура</button>
+  <button type="button" class="plus" id="plus" aria-label="Додати задачу"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button type="button" data-soon="Правила"><span class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg></span>Правила</button>
+  <button type="button" data-soon="Я"><span class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Я</button>
+</nav>
+<script>
+"use strict";
+const API = "https://obpmsgxanigythxkvrmh.supabase.co/functions/v1/work-bot";
+const tg = window.Telegram && Telegram.WebApp;
+const initData = tg && tg.initData || "";
+const DEMO = !initData;
+const DAYS = ["Неділя", "Понеділок", "Вівторок", "Середа", "Четвер", "Пʼятниця", "Субота"];
+const MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
+const ICON = {
+  check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  open: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  back: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  alert: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5M12 16h.01"/></svg>',
+  ok: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  arrow: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  tick: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+let state = null;
+let filter = "all";
+
+// Theme: Telegram's, else the system's.
+function theme() {
+  const dark = tg && tg.colorScheme ? tg.colorScheme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  if (tg && tg.setHeaderColor) { try { tg.setHeaderColor(dark ? "#0F1A19" : "#F3F7F6"); tg.setBackgroundColor(dark ? "#0F1A19" : "#F3F7F6"); } catch (_) {} }
+}
+
+function demoData() {
+  const now = new Date();
+  const iso = (h, m) => { const d = new Date(now); d.setHours(h, m, 0, 0); return d.toISOString(); };
+  const y = new Date(now); y.setDate(y.getDate() - 1);
+  return {
+    name: "", wd: now.getDay(), day: now.toISOString().slice(0, 10),
+    tasks: [
+      { id: 1, title: "Звіт за тиждень", status: "open", source: "plan", done_at: null, from: y.toISOString() },
+      { id: 2, title: "Пуш на вихідні", status: "open", source: "plan", done_at: null, from: null },
+      { id: 3, title: "Фото нового кебабу для сайту", status: "open", source: "day", done_at: null, from: null },
+      { id: 4, title: "Контент-план місяця", status: "done", source: "plan", done_at: iso(11, 20), from: null },
+      { id: 5, title: "Відповісти на відгуки", status: "done", source: "plan", done_at: iso(10, 5), from: null },
+    ],
+  };
+}
+
+async function call(action, extra) {
+  if (DEMO) {
+    await new Promise((r) => setTimeout(r, 250));
+    if (!state) return demoData();
+    if (action === "toggle") {
+      const t = state.tasks.find((x) => x.id === extra.id);
+      t.status = extra.done ? "done" : "open"; t.done_at = extra.done ? new Date().toISOString() : null;
+    }
+    return JSON.parse(JSON.stringify(state));
+  }
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const res = await fetch(`${API}?api=${action}`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ initData, ...extra }), signal: ctl.signal,
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || "server");
+    return body;
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("timeout");
+    if (!navigator.onLine) throw new Error("offline");
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+
+const why = (e) => ({
+  timeout: "Сервер не відповів за 20 секунд.",
+  offline: "Немає інтернету.",
+  access: "Твій доступ ще не підтвердив адмін. Напиши боту /start.",
+  auth: "Не вдалося перевірити, що це ти. Закрий апку і відкрий її знову з бота.",
+  task: "Цю задачу не знайдено. Можливо, її вже прибрали.",
+}[e.message] || "Щось пішло не так на сервері.");
+
+function hhmm(iso) { const d = new Date(iso); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; }
+function daysAgo(iso) {
+  const a = new Date(iso); a.setHours(0, 0, 0, 0);
+  const b = new Date(); b.setHours(0, 0, 0, 0);
+  const n = Math.max(1, Math.round((b - a) / 864e5));
+  return n === 1 ? "з учора" : `${n} ${n < 5 ? "дні" : "днів"}`;
+}
+const SOURCE = { plan: "Ранковий план", day: "Додано вдень", evening: "Поза планом" };
+
+function render() {
+  const s = state;
+  const tasks = s.tasks;
+  const done = tasks.filter((t) => t.status === "done");
+  const open = tasks.filter((t) => t.status !== "done");
+  const carried = open.filter((t) => t.from);
+  const d = new Date(s.day + "T12:00:00");
+  $("date").textContent = `${DAYS[s.wd]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  $("hello").textContent = s.name ? `Привіт, ${s.name}` : "Привіт!";
+  $("me").textContent = (s.name || "К").trim().charAt(0).toUpperCase();
+  $("demo").innerHTML = DEMO ? '<div class="demo">Це приклад з вигаданими задачами. Справжній день відкривається з бота кнопкою «WORK».</div>' : "";
+
+  const total = tasks.length;
+  const C = 2 * Math.PI * 44;
+  const part = total ? (done.length / total) * C : 0;
+  const ring = `<div class="ring" role="img" aria-label="Зроблено ${done.length} з ${total}">
+    <svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="44" stroke="rgba(255,255,255,.18)" stroke-width="10" fill="none"/>
+    <circle class="v" cx="52" cy="52" r="44" stroke="#F49AB9" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${part.toFixed(1)} ${C.toFixed(1)}" ${part ? "" : 'opacity="0"'}/></svg>
+    <div class="val"><div><b>${done.length}/${total}</b><span>задач</span></div></div></div>`;
+
+  const needs = carried.length
+    ? `<div class="needs">${carried.map((t) => `<div class="nrow"><div class="ic">${ICON.alert}</div>
+        <div><div class="t">${esc(t.title)}</div><div class="s"><span class="late">Перенесено</span> · ${daysAgo(t.from)}</div></div>
+        <button type="button" class="arr" data-id="${t.id}" data-done="1" aria-label="Позначити зробленим: ${esc(t.title)}">${ICON.arrow}</button></div>`).join("")}</div>`
+    : `<div class="calm"><i>${ICON.ok}</i><div>Нічого не горить: з минулих днів нічого не лишилось.</div></div>`;
+
+  const shown = filter === "open" ? open : filter === "done" ? done : tasks;
+  const chip = (key, label, n) => `<button type="button" class="chip" role="tab" aria-selected="${filter === key}" data-f="${key}">${label} <em>${n}</em></button>`;
+  let rows;
+  if (!total) rows = `<div class="empty"><b>Плану на сьогодні ще немає.</b>Напиши його боту в чаті одним повідомленням, наприклад: «банери глово, звіт по пушах».</div>`;
+  else if (!shown.length) rows = `<div class="empty">${filter === "done" ? "Ще нічого не позначено зробленим. Натисни на кружечок біля задачі." : "Усе зроблено. Гарна робота!"}</div>`;
+  else rows = shown.map((t) => {
+    const isDone = t.status === "done";
+    const sub = isDone ? `${SOURCE[t.source] || "Моя"} · готово ${hhmm(t.done_at)}` : (SOURCE[t.source] || "Моя");
+    return `<div class="task${isDone ? " d" : ""}">
+      <button type="button" class="cbx" role="checkbox" aria-checked="${isDone}" data-id="${t.id}" data-done="${isDone ? 0 : 1}" aria-label="${esc(t.title)}"><span class="cb${isDone ? " on" : ""}">${isDone ? ICON.tick : ""}</span></button>
+      <div class="body"><div class="t">${esc(t.title)}</div><div class="s">${sub}</div>${!isDone && t.from ? '<span class="pill">Перенесено</span>' : ""}</div></div>`;
+  }).join("");
+
+  $("content").innerHTML = `
+    <section class="focus" aria-label="Сьогодні">
+      <div class="lbl"><span>Сьогодні</span><span>підсумок о 17:30</span></div>
+      ${ring}
+      <div class="mini">
+        <div><i>${ICON.check}</i>Готово<b>${done.length}</b></div>
+        <div><i>${ICON.open}</i>Відкрито<b>${open.length}</b></div>
+        <div><i>${ICON.back}</i>З минулих днів<b>${carried.length}</b></div>
+      </div>
+    </section>
+    <div class="sect"><h2>Потребує тебе</h2><span>${carried.length}</span></div>
+    ${needs}
+    <div class="sect"><h2>Мої задачі</h2><span>${total}</span></div>
+    <div class="chips" role="tablist" aria-label="Фільтр задач">${chip("all", "Усі", total)}${chip("open", "Відкриті", open.length)}${chip("done", "Готово", done.length)}</div>
+    <div class="list" role="tabpanel">${rows}</div>`;
+  $("app").setAttribute("aria-busy", "false");
+}
+
+function showError(e) {
+  $("app").setAttribute("aria-busy", "false");
+  $("content").innerHTML = `<div class="err" role="alert"><h2>День не завантажився</h2><p>${esc(why(e))}</p><button type="button" class="btn" id="retry">Спробувати ще раз</button></div>`;
+  $("retry").onclick = load;
+}
+
+let toastTimer;
+function toast(text, undo) {
+  const el = $("toast");
+  el.innerHTML = `<span>${esc(text)}</span>${undo ? '<button type="button" id="undo">Скасувати</button>' : ""}`;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  if (undo) $("undo").onclick = () => { el.hidden = true; undo(); };
+  toastTimer = setTimeout(() => { el.hidden = true; }, 6000);
+}
+
+async function toggle(id, toDone, btn) {
+  if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
+  try {
+    state = await call("toggle", { id, done: toDone });
+    render();
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+    const t = state.tasks.find((x) => x.id === id);
+    toast(toDone ? `Зроблено: ${t ? t.title : ""}` : "Знову відкрито", () => toggle(id, !toDone));
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); }
+    toast(`${why(e)} Нічого не збережено, можна натиснути ще раз.`);
+  }
+}
+
+async function load() {
+  $("app").setAttribute("aria-busy", "true");
+  try { state = await call("day"); render(); } catch (e) { showError(e); }
+}
+
+document.addEventListener("click", (ev) => {
+  const f = ev.target.closest("[data-f]");
+  if (f) { filter = f.dataset.f; render(); return; }
+  const b = ev.target.closest("[data-id]");
+  if (b) { toggle(Number(b.dataset.id), b.dataset.done === "1", b); return; }
+  const soon = ev.target.closest("[data-soon]");
+  if (soon) { toast(`Екран «${soon.dataset.soon}» буде наступним.`); return; }
+  if (ev.target.closest("#plus")) toast("Задачу поки додаєш у чаті бота: просто напиши її. Екран «＋» буде наступним.");
+});
+addEventListener("offline", () => { $("offline").hidden = false; });
+addEventListener("online", () => { $("offline").hidden = true; load(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && state) load(); });
+
+if (tg) { tg.ready(); tg.expand(); tg.onEvent && tg.onEvent("themeChanged", theme); }
+theme();
+load();
+</script>
+</body>
+</html>
