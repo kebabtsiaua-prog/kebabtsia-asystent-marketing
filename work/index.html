@@ -4,37 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Кебабця WORK</title>
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Unbounded:wght@600&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-/* Screen «День» of «Кебабця WORK», from the approved mockup (work-referensy-den.html, tab «3. День»). */
+/* «Кебабця WORK» Mini App: День, ＋, Структура, Правила, Я. Screens follow the approved mockup work-referensy-den.html. */
 :root{
   --bg:#F3F7F6;--card:#fff;--ink:#15302F;--mut:#56706E;--line:#E8EFEE;--box:#8AA3A0;
   --t:#14AFA8;--td:#0B6F6B;--tl:#E3F6F5;--focus:#0F7F7A;--p:#F49AB9;--pd:#A12E5B;--pl:#FDEAF1;
-  --red:#B42318;--redl:#FDE7E7;--chip:#EEF3F2;--done:#7F9592;--strike:#B9C9C7;
+  --vl:#ECE8FB;--vd:#5B4BB7;--ol:#FFEBDD;--od:#9A4A12;--bl:#E3F0FB;--bd:#285D8F;
+  --red:#B42318;--redl:#FDE7E7;--chip:#EEF3F2;--done:#7F9592;--strike:#B9C9C7;--acc:#0B6F6B;
   --sh:0 1px 2px rgba(11,111,107,.06),0 6px 16px rgba(11,111,107,.08);
 }
 :root[data-theme="dark"]{
   --bg:#0F1A19;--card:#172524;--ink:#EAF4F3;--mut:#9DB5B2;--line:#253937;--box:#7E9895;
   --tl:#173A38;--focus:#0F6E6A;--pl:#3A1F2A;--pd:#F49AB9;--red:#FF8A80;--redl:#3B1F1D;--chip:#22403D;--done:#8EA5A2;--strike:#4F6866;
+  --vl:#28243F;--vd:#C2B8FF;--ol:#3A2A1E;--od:#FFC49A;--bl:#1D2D3D;--bd:#9CC8F2;--acc:#7FD3CE;
   --sh:none;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
-button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--t);outline-offset:2px}
-.wrap{max-width:480px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 20px calc(120px + env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--t);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* logo: black vector; on dark backgrounds it sits on a white plate so the face stays white */
+.logo{display:inline-flex;align-items:center;color:#231F20;line-height:0}
+.logo svg{height:34px;width:auto}
+:root[data-theme="dark"] .logo{background:#fff;border-radius:14px;padding:6px 10px}
+:root[data-theme="dark"] .logo svg{height:28px}
+/* layout */
+.wrap{padding:calc(8px + env(safe-area-inset-top)) 20px calc(120px + env(safe-area-inset-bottom))}
+.inner{max-width:480px;margin:0 auto}
 .offline{position:sticky;top:0;z-index:5;background:#FFF1D6;color:#6A4400;font-weight:700;font-size:13px;text-align:center;padding:8px;border-radius:0 0 12px 12px}
 .demo{background:var(--pl);color:var(--pd);font-size:13px;font-weight:700;border-radius:14px;padding:10px 14px;margin:0 0 14px}
-.ahead{display:flex;align-items:center;justify-content:space-between;margin:14px 0 18px;min-height:44px}
-.ahead img{height:34px;width:auto}
-:root[data-theme="dark"] .ahead img{filter:invert(1)}
-.me{width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;font:800 15px Manrope,sans-serif;color:var(--td)}
-:root[data-theme="dark"] .me{color:#7FD3CE}
+.ahead{display:flex;align-items:center;justify-content:space-between;margin:14px 0 18px;min-height:44px;gap:12px}
+.me{width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;font:800 15px Manrope,sans-serif;color:var(--acc);flex:none}
+.me:empty{visibility:hidden}
 .date{font-size:13px;color:var(--mut);font-weight:600}
 .hello{font:600 28px/1.2 Unbounded,sans-serif;margin:4px 0 20px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.lead{color:var(--mut);font-size:14px;margin:-12px 0 18px}
 /* focus card */
 .focus{background:var(--focus);color:#fff;border-radius:24px;padding:18px;display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:center}
 .focus .lbl{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:#D2F1EF}
@@ -49,8 +61,8 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--t);outline
 .mini i{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none}
 .mini b{font:600 17px Unbounded,sans-serif;color:#fff;margin-left:auto}
 /* sections */
-.sect{display:flex;justify-content:space-between;align-items:baseline;margin:24px 0 10px}
-.sect h2{margin:0;font-size:17px;font-weight:800}
+.sect{display:flex;justify-content:space-between;align-items:baseline;margin:24px 0 10px;gap:12px}
+.sect h2{font-size:17px;font-weight:800}
 .sect span{font-size:13px;color:var(--mut);font-weight:700}
 .needs{background:var(--pl);border-radius:24px;padding:6px}
 .nrow{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:12px}
@@ -59,18 +71,19 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--t);outline
 .t{font-weight:700;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
 .s{font-size:13px;color:var(--mut);margin-top:2px}
 .s .late{color:var(--red);font-weight:700}
-.arr{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--td);box-shadow:inset 0 0 0 1.5px var(--td);transition:background .15s,transform .1s}
-:root[data-theme="dark"] .arr{color:#7FD3CE;box-shadow:inset 0 0 0 1.5px #7FD3CE}
+.arr{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc);transition:background .15s,transform .1s}
 .calm{background:var(--card);border-radius:24px;padding:16px;display:flex;gap:12px;align-items:center;box-shadow:var(--sh);font-size:14px;color:var(--mut)}
-.calm i{width:40px;height:40px;border-radius:50%;background:var(--tl);color:var(--td);display:grid;place-items:center;flex:none}
-:root[data-theme="dark"] .calm i{color:#7FD3CE}
-/* chips */
+.calm i{width:40px;height:40px;border-radius:50%;background:var(--tl);color:var(--acc);display:grid;place-items:center;flex:none}
+/* chips and segmented control */
 .chips{display:flex;gap:6px}
 .chip{flex:1 1 0;justify-content:center;height:44px;padding:0 6px 0 10px;border-radius:999px;background:var(--card);display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;box-shadow:var(--sh);white-space:nowrap;transition:background .15s}
 .chip em{font-style:normal;min-width:22px;height:22px;border-radius:999px;background:var(--chip);display:grid;place-items:center;font-size:12px;padding:0 5px}
-.chip[aria-selected="true"]{background:#15302F;color:#fff}
-:root[data-theme="dark"] .chip[aria-selected="true"]{background:#EAF4F3;color:#0F1A19}
+.chip[aria-selected="true"],.chip[aria-pressed="true"]{background:#15302F;color:#fff}
+:root[data-theme="dark"] .chip[aria-selected="true"],:root[data-theme="dark"] .chip[aria-pressed="true"]{background:#EAF4F3;color:#0F1A19}
 .chip[aria-selected="true"] em{background:var(--t);color:#062B29}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--chip);border-radius:999px;padding:4px;margin-bottom:16px}
+.seg button{height:40px;border-radius:999px;font-weight:700;font-size:14px;color:var(--mut)}
+.seg button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
 /* task list */
 .list{background:var(--card);border-radius:24px;padding:4px 16px;margin-top:12px;box-shadow:var(--sh)}
 .task{display:grid;grid-template-columns:44px 1fr;gap:4px;padding:6px 0;align-items:start}
@@ -85,6 +98,71 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--t);outline
 .pill:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .empty{padding:18px 0;color:var(--mut);font-size:14px}
 .empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+.add-inline{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;border-top:1px solid var(--line);color:var(--acc);font-weight:800;font-size:14px}
+.add-inline i{width:24px;height:24px;border-radius:50%;border:2px dashed var(--acc);display:grid;place-items:center;margin:0 10px 0 0}
+/* form «＋» */
+.form{display:grid;gap:18px}
+.field label,.field .lab{display:block;font-size:13px;font-weight:800;color:var(--mut);margin-bottom:8px}
+.inp{width:100%;min-height:52px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);padding:12px 14px;font-size:16px;font-weight:600;color:var(--ink)}
+.inp:focus{outline:none;border-color:var(--t)}
+.inp[aria-invalid="true"]{border-color:var(--red)}
+.hint{font-size:12px;color:var(--mut);margin-top:6px}
+.hint.bad{color:var(--red);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row .chip{flex:0 0 auto;padding:0 16px}
+.who{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 6px;border-radius:999px;background:var(--tl);color:var(--acc);font-weight:800;font-size:14px;box-shadow:inset 0 0 0 1.5px var(--acc)}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;background:var(--vl);color:var(--vd)}
+.date-inp{height:44px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-weight:700;color:var(--ink)}
+.main-btn{width:100%;height:56px;border-radius:999px;background:var(--td);color:#fff;font-weight:800;font-size:16px;margin-top:6px}
+.main-btn[disabled]{opacity:.6}
+/* people */
+.people{display:grid;gap:10px}
+.person{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;background:var(--card);border-radius:20px;padding:14px;box-shadow:var(--sh)}
+.person .av{width:44px;height:44px;font-size:15px}
+.person.me-card{box-shadow:inset 0 0 0 2px var(--p)}
+.person .you{color:var(--pd);font-weight:800}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+.lead-card{background:var(--tl);border-radius:24px;padding:16px;margin-bottom:14px}
+.lead-card b{display:block;font-size:15px;margin-bottom:8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{background:var(--card);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}
+/* rules */
+.phil{background:var(--focus);color:#fff;border-radius:24px;padding:20px}
+.phil small{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--p);margin-bottom:8px}
+.phil h2{font:600 22px/1.25 Unbounded,sans-serif;margin-bottom:8px}
+.phil p{font-size:13px;color:#D2F1EF}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{border-radius:20px;padding:14px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;text-align:left}
+.tile b{font-size:15px}
+.tile span{font-size:12px;font-weight:700;opacity:.8}
+.tile.t1{background:var(--tl);color:var(--acc)}.tile.t2{background:var(--pl);color:var(--pd)}.tile.t3{background:var(--vl);color:var(--vd)}.tile.t4{background:var(--ol);color:var(--od)}
+.tile b,.tile span{color:var(--ink)}
+.rules{background:var(--card);border-radius:24px;padding:16px 18px;box-shadow:var(--sh);margin:0;list-style:none;counter-reset:r}
+.rules li{counter-increment:r;display:grid;grid-template-columns:22px 1fr;gap:6px;padding:8px 0;font-size:14px;color:var(--mut)}
+.rules li:before{content:counter(r) ".";font-weight:800;color:var(--acc)}
+.rules li b{color:var(--ink)}
+.agree{width:100%;height:56px;border-radius:999px;background:var(--p);color:#3A0F20;font-weight:800;font-size:16px;margin-top:14px}
+.agreed{display:flex;gap:10px;align-items:center;justify-content:center;height:56px;border-radius:999px;background:var(--tl);color:var(--acc);font-weight:800;margin-top:14px}
+/* me */
+.prof{display:flex;gap:12px;align-items:center;margin:4px 0 18px}
+.prof .av{width:52px;height:52px;font-size:18px}
+.prof h1{font-size:19px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card);border-radius:20px;padding:14px;box-shadow:var(--sh)}
+.stat i{width:32px;height:32px;border-radius:50%;background:var(--tl);color:var(--acc);display:grid;place-items:center;margin-bottom:10px}
+.stat span{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.stat b{font:600 26px/1.15 Unbounded,sans-serif}
+.stat b small{font:700 14px Manrope,sans-serif;color:var(--mut)}
+.chart{background:var(--card);border-radius:24px;padding:16px;box-shadow:var(--sh);margin-top:12px}
+.chart .hd{display:flex;justify-content:space-between;font-weight:800;margin-bottom:14px;gap:8px}
+.chart .hd span{font-size:12px;color:var(--mut)}
+.bars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;align-items:end;height:150px}
+.bar{display:grid;grid-template-rows:auto 1fr auto;height:100%;justify-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--mut)}
+.bar .col{width:100%;max-width:40px;border-radius:999px;background:var(--chip);display:flex;align-items:flex-end;overflow:hidden}
+.bar .col div{width:100%;background:#7FD3CE;border-radius:999px;min-height:0}
+.bar.now .col div{background:var(--focus)}
+.bar.now{color:var(--ink)}
+.bar b{font-size:12px;color:var(--ink);min-height:16px}
 /* states */
 .sk{background:linear-gradient(90deg,var(--chip),var(--card),var(--chip));background-size:200% 100%;border-radius:18px}
 .err{background:var(--card);border-radius:24px;padding:20px;box-shadow:var(--sh);margin-top:16px}
@@ -93,50 +171,83 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--t);outline
 .btn{height:48px;padding:0 20px;border-radius:999px;background:var(--td);color:#fff;font-weight:800}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(104px + env(safe-area-inset-bottom));max-width:448px;margin:0 auto;background:#15302F;color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;z-index:9;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 .toast button{margin-left:auto;color:#7FD3CE;font-weight:800;min-height:44px;padding:0 6px}
-/* dock */
+:root[data-theme="dark"] .toast{background:#EAF4F3;color:#0F1A19}
+:root[data-theme="dark"] .toast button{color:#0B6F6B}
+.toast[hidden],.offline[hidden]{display:none}
+/* phone dock */
 .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:calc(100% - 32px);max-width:448px;height:72px;background:var(--card);border-radius:28px;box-shadow:0 10px 30px rgba(11,111,107,.16),0 1px 2px rgba(0,0,0,.05);display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;align-items:center;padding:0 6px;z-index:6}
 :root[data-theme="dark"] .dock{background:#17302E;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .dock button{display:grid;justify-items:center;gap:3px;font-size:11px;font-weight:700;color:#5F7875;min-height:56px;align-content:center}
 :root[data-theme="dark"] .dock button{color:#9DB5B2}
-.dock button[aria-current="page"]{color:var(--td)}
-:root[data-theme="dark"] .dock button[aria-current="page"]{color:#7FD3CE}
+.dock button[aria-current="page"]{color:var(--acc)}
 .dock .pi{width:44px;height:30px;border-radius:999px;display:grid;place-items:center}
 .dock button[aria-current="page"] .pi{background:var(--tl)}
-.dock .plus{justify-self:center;width:60px;height:60px;border-radius:50%;background:var(--p);color:#3A0F20;display:grid;place-items:center;box-shadow:0 8px 18px rgba(224,69,123,.35);margin-top:-30px;border:4px solid var(--bg)}
+.dock .plus,:root[data-theme="dark"] .dock .plus{justify-self:center;width:60px;height:60px;border-radius:50%;background:var(--p);color:#3A0F20;display:grid;place-items:center;box-shadow:0 8px 18px rgba(224,69,123,.35);margin-top:-30px;border:4px solid var(--bg)}
+/* laptop side menu */
+.side{display:none}
+@media (min-width:600px) and (max-width:959px){
+  .inner{max-width:640px}
+  .dock{max-width:520px}
+  .people{grid-template-columns:1fr 1fr}
+}
+@media (min-width:960px){
+  .dock{display:none}
+  .side{display:flex;flex-direction:column;gap:6px;position:fixed;inset:0 auto 0 0;width:248px;padding:24px 16px;background:var(--card);border-right:1px solid var(--line);z-index:6}
+  :root[data-theme="dark"] .side{background:#132120}
+  .side .logo{margin:0 8px 26px;align-self:flex-start}
+  .side .new{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:999px;background:var(--p);color:#3A0F20;font-weight:800;margin-bottom:14px;box-shadow:0 6px 14px rgba(224,69,123,.25)}
+  .side nav{display:grid;gap:4px}
+  .side nav button{display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border-radius:14px;font-weight:700;color:var(--mut);text-align:left}
+  .side nav button:hover{background:var(--chip)}
+  .side nav button[aria-current="page"]{background:var(--tl);color:var(--acc)}
+  .side .foot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 8px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
+  .side .foot b{display:block;color:var(--ink);font-size:14px}
+  .wrap{margin-left:248px;padding:28px 40px 48px}
+  .inner{max-width:1120px}
+  .ahead{display:none}
+  .side .logo svg{height:44px}
+  :root[data-theme="dark"] .side .logo svg{height:38px}
+  .toast{left:calc(248px + 24px);right:24px;bottom:24px}
+  .hello{font-size:34px}
+  .grid2{display:grid;grid-template-columns:minmax(320px,400px) 1fr;gap:32px;align-items:start}
+  .grid2 > div > .sect:first-child{margin-top:0}
+  .narrow{max-width:640px}
+  .people{grid-template-columns:repeat(3,1fr)}
+  .rules-grid{display:grid;grid-template-columns:minmax(320px,440px) 1fr;gap:32px;align-items:start}
+  .rules-grid .sect:first-child{margin-top:0}
+  .stats{grid-template-columns:repeat(4,1fr)}
+  .bars{height:200px}
+}
 @media (prefers-reduced-motion:no-preference){
   .sk{animation:sh 1.2s linear infinite}
-  .chip:active,.arr:active,.cbx:active,.btn:active,.dock button:active{transform:scale(.98)}
+  .chip:active,.arr:active,.cbx:active,.btn:active,.dock button:active,.main-btn:active,.agree:active{transform:scale(.98)}
 }
 @keyframes sh{to{background-position:-200% 0}}
-.toast[hidden],.offline[hidden]{display:none}
-.me:empty{visibility:hidden}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 166 53"><g fill="currentColor"><g id="m" transform="translate(-18.5 0)"><path d="M40.8 17.6H39.5C39.3 17.6 39.1 17.8 39.1 18C39.1 18.2 39.3 18.4 39.5 18.4H40.8C41.1 18.4 41.2 18.2 41.2 18C41.2 17.8 41.1 17.6 40.8 17.6Z"/><path d="M28.6 19.6L28.3 26.4L28.9 26.4L29.2 19.6L28.6 19.6Z"/><path d="M22.9 20.1L22.3 20.3L24.1 27.7L24.7 27.5L22.9 20.1Z"/><path d="M25.9 19L25.3 19L26.2 27.5L26.8 27.4L25.9 19Z"/><path d="M51.5 31.1L51.2 30.5C51.2 30.5 48.4 32 44.9 31.3C41.6 30.6 40.8 28.3 40.8 28.2L40.2 28.4C40.2 28.5 41.1 31.1 44.8 31.9C45.5 32.1 46.3 32.1 46.9 32.1C49.5 32.1 51.4 31.1 51.5 31.1L51.5 31.1Z"/><path d="M58.6 36.5C56.1 38.5 53.6 38.8 50.9 39.2C46.1 40 42.7 40 40.9 36.6C40.5 35.8 39.9 35.1 39.3 34.2C37.1 35.1 32.2 37.7 30.1 44.2L30.2 45.1C31.6 46.5 33.2 47.8 34.9 48.9L40 36.4C40 36.4 40.7 37.7 41.3 38.2C41.2 39.1 39.6 44 39.6 44C39.6 44 44.3 47.4 51.7 44.5C52.1 43.2 51.9 40.1 51.9 40.1L54.1 39.5L54.9 52.5C59.5 51.4 63.6 49.2 67 46.1C66.2 43.1 64.9 40 58.6 36.5L58.6 36.5Z"/><path d="M44.1 35C43.9 34.9 43.7 35.1 43.6 35.3C43.6 35.5 43.8 35.7 44 35.7L45.3 36C45.5 36 45.7 35.8 45.8 35.6C45.8 35.4 45.6 35.2 45.4 35.2L44.1 35Z"/><path d="M62.4 29.8C62.4 29.8 62.4 30 62.9 30C63.4 30 63.7 29.9 64.3 29.1C64.8 28.5 65 28 64.8 27.5C64.7 26.9 64 26.4 63.7 26.8C63.5 27 64.2 27.2 64.3 27.7C64.3 27.9 64.2 28.3 63.9 28.7C62.9 29.9 62.4 29.8 62.4 29.8Z"/><path d="M70.3 11.1C70.4 10.7 70.4 10.4 70.4 10.1C70.4 4.5 65.9 0 60.4 0C58.7 0 57.1 0.4 55.7 1.1C53.6 0.6 51.4 0.3 49.1 0.3C38.7 0.3 29.7 6.3 25.4 15.1C24.5 15.2 23.4 15.4 22.1 15.7C15.7 17.8 19.1 26.7 23.1 31C23.8 35.1 25.3 38.8 27.6 42L26.2 31.8C22.3 30.2 16 19.1 22.9 16.9C34.4 13.2 31.3 29.2 27.9 31.6L29.6 41.7C32.1 36.5 36.2 34.1 38.5 33.2C37.2 31.3 36 28.9 36.6 24.9C37.5 25.6 38.6 26 39.7 26C42.2 26 44.2 24.2 44.8 21.9C45 21.9 45.4 21.8 45.9 21.9C45.3 22.8 44.4 24.5 44.3 24.9C44.1 25.7 44.1 26.4 44.7 27C45.1 27.3 45.6 27.6 46.2 27.6C46.4 27.6 46.6 27.6 46.8 27.5V27.2C46.1 27.3 45.5 26.8 45.2 26.5C44.9 26.1 44.9 25.6 44.9 25.3C44.9 24.4 46 22.6 46.4 22C47.1 22.2 47.9 22.5 48.8 23.3C48.7 23.6 48.7 23.9 48.7 24.2C48.7 27.1 51 29.4 53.8 29.4C56.7 29.4 58.7 27.3 58.9 24.6C59.9 24.4 62.7 24.1 64.7 25.8C64.7 25.8 64.7 25.8 64.7 25.8C65.5 25.9 66.4 26.5 66.3 27.8C66.3 30.1 63.6 32 62.5 31.7C62.2 32.1 61.9 32.6 61.6 33.1C60.8 34.3 60.1 35.2 59.3 35.9C64.5 37.7 67.2 41.8 68.5 44.6C72.8 39.9 75.5 33.6 75.5 26.7C75.5 20.8 73.6 15.5 70.3 11.1H70.3ZM39.7 25.2C38.6 25.2 37.5 24.8 36.8 24C36.9 23.5 37 22.9 37.2 22.3C37.4 21.6 37.5 21 37.6 20.3C38.2 20.1 39 20.1 39.7 20.4C40.2 20.6 40.9 21 41.3 22L41.9 21.7C41.4 20.5 40.6 20 39.9 19.7C39.2 19.5 38.5 19.4 37.8 19.6C38 18.5 38.2 17.5 38.4 16.6C38.8 16.5 39.3 16.4 39.7 16.4C42.1 16.4 44.1 18.4 44.1 20.8C44.1 23.2 42.1 25.2 39.7 25.2ZM53.8 28.6C51.4 28.6 49.4 26.6 49.4 24.2C49.4 21.8 51.4 19.8 53.8 19.8C56.3 19.8 58.2 21.8 58.2 24.2C58.2 26.6 56.3 28.6 53.8 28.6ZM58.9 23.6C58.6 21 56.5 19 53.8 19C51.7 19 49.9 20.3 49.1 22.2C47.4 20.9 45.8 20.8 44.9 20.9C44.9 20.8 44.9 20.8 44.9 20.8C44.9 18 42.6 15.6 39.7 15.6C39.4 15.6 39.1 15.7 38.7 15.7C39 15 39.4 14.3 40 13.8C43.8 15.7 52.8 16.7 57.7 15.9C58.1 17.4 59.3 20.9 62.4 23.6C61 23.3 59.6 23.4 58.9 23.6H58.9ZM65 24.6C60.5 22.1 58.9 17.7 58.4 15.9L58.2 15.1H57.9C57.9 15.1 51.9 15.2 48.1 14.6C38.4 13 34.9 7.3 34.9 7.3C37.2 7.9 39.5 7.8 41.7 7.6C46.1 7.1 50.3 5.9 53.8 6.3C63.7 7.4 64.9 17.2 64.9 17.2H64.9C65.4 19.3 65.4 21.7 65 24.6ZM65.8 15.1C65.1 12.5 62.3 6.6 54.4 5.7C53.9 5.7 53.5 5.7 53 5.7C54.3 3 57.1 1.1 60.3 1.1C64.8 1.1 68.5 4.8 68.5 9.3C68.5 11.9 67.7 14.2 65.8 15.1H65.8Z"/><path d="M53.9 23.7C53 23.3 52 23.3 51.2 23.7L51.5 24.3C52.1 24 52.9 24 53.7 24.3C54.2 24.5 54.9 24.9 55.3 25.9L55.9 25.7C55.4 24.5 54.5 23.9 53.9 23.7V23.7Z"/><path d="M55.1 21.2C55 21.1 54.7 21.2 54.6 21.4C54.5 21.6 54.6 21.8 54.8 21.9L56 22.5C56.2 22.6 56.5 22.5 56.6 22.4C56.7 22.2 56.6 21.9 56.4 21.8L55.1 21.2Z"/></g><g id="w" transform="translate(64 -42.5)"><path d="M89.5 72.5C90 72.9 90.6 73.1 91.3 73.2C93 73.2 94.4 72.2 95.6 70.2H95.6C95.5 70.6 95.5 70.9 95.5 71.3C95.5 71.9 95.6 72.4 95.8 72.8C96.1 73.1 96.4 73.3 96.9 73.3C97.5 73.3 98 73.1 98.6 72.8C99.2 72.5 99.8 71.9 100.4 71.2C100.6 71 100.8 70.6 100.8 70.1C100.8 69.9 100.7 69.7 100.7 69.6C100.6 69.4 100.5 69.3 100.3 69.3C100.1 69.3 100 69.4 99.8 69.6C99.2 70.3 98.8 70.7 98.5 71C98.1 71.2 97.9 71.4 97.6 71.4C97.5 71.4 97.4 71.3 97.3 71.2C97.2 71.1 97.2 70.9 97.2 70.7C97.2 70.2 97.2 69.7 97.3 69.1C97.4 68.6 97.6 67.9 97.8 67.2C98 66.4 98.1 65.9 98.1 65.6C98.2 65.4 98.1 65.3 98 65.2C97.8 65.1 97.7 65 97.4 65C97 65 96.7 65.1 96.6 65.2C95.9 65 95.3 64.9 94.7 64.9C93.8 64.9 93 65.1 92.5 65.6C92 66 91.7 66.7 91.7 67.6C91.7 68.3 91.9 68.9 92.3 69.4C92.7 69.9 93.3 70.1 94 70.1H94.2C93.8 70.5 93.4 70.8 93.1 71.1C92.7 71.3 92.3 71.4 92 71.4C91.7 71.4 91.4 71.2 91.3 71C91.1 70.7 91.1 70.4 91.1 70C91.1 69.9 91.1 69.8 91.1 69.6C91.1 69.5 91.1 69.4 91.2 69.4C91.2 69 90.9 68.9 90.5 68.8C90 68.8 89.7 69 89.4 69.3C89.1 69.7 89 70.1 88.9 70.7C88.6 70.9 88.2 71.2 87.8 71.4C87.8 71.2 87.8 71 87.7 70.9C87.7 70.8 87.6 70.8 87.5 70.8C87.5 70.8 87.4 70.8 87.4 70.8C87.3 70.8 87.2 70.8 87.2 70.8C87.1 70.8 87 70.8 86.9 70.7C86.9 70.6 86.9 70.4 86.9 70.2C86.9 70 86.9 69.6 87 69.1C87.2 68.6 87.3 68.1 87.4 67.5C87.8 66.3 87.9 65.5 87.9 65.2C87.9 65 87.9 64.9 87.8 64.8C87.7 64.8 87.5 64.7 87.2 64.7C86.8 64.7 86.6 64.8 86.4 64.9C86.2 65.1 86 65.3 85.9 65.7C85.5 67.1 85 68.3 84.6 69.1C84.1 70 83.7 70.5 83.4 70.4C83.3 70.4 83.2 70.4 83.1 70.3C83.1 70.2 83 70 83 69.8C83 69.4 83.2 68.5 83.5 67.3C83.5 66.9 83.6 66.5 83.8 66.1C83.9 65.6 84 65.3 84 65.2C84 65 83.9 64.9 83.8 64.8C83.7 64.7 83.5 64.7 83.3 64.7C82.9 64.6 82.5 64.7 82.3 64.8C82.1 65 81.9 65.2 81.8 65.6C81.5 66.4 81.3 67.2 81.1 68C81 68.7 80.9 69.5 80.9 70.4C80.9 71.1 81 71.7 81.4 72.2C81.7 72.7 82.1 73 82.7 73C83.1 73 83.6 72.8 84 72.3C84.4 71.9 84.7 71.3 84.9 70.5C84.9 71.1 85 71.5 85.2 71.9C85.3 72.2 85.6 72.4 85.9 72.5V72.5C84.9 73.1 84.1 73.6 83.6 74.1C83 74.5 82.6 75 82.4 75.3C82.2 75.7 82.1 76.1 82.1 76.5C82.1 77 82.2 77.5 82.5 77.8C82.9 78.1 83.3 78.3 83.8 78.3C84.5 78.3 85.2 78.1 85.8 77.5C86.3 77 86.8 76.2 87.1 75.1C87.3 74.6 87.4 74 87.6 73.3C88.3 72.9 88.9 72.5 89.3 72.3C89.4 72.3 89.5 72.4 89.6 72.5L89.5 72.5ZM93.8 68.4C93.6 68.2 93.5 67.9 93.5 67.6C93.5 67.2 93.7 66.9 93.9 66.6C94.2 66.4 94.6 66.3 95 66.3C95.4 66.3 95.7 66.4 96.2 66.5C95.9 67.3 95.6 68.1 95.2 68.8C95 68.8 94.8 68.8 94.6 68.8C94.3 68.8 94 68.7 93.8 68.4L93.8 68.4ZM85.1 76C84.8 76.4 84.5 76.6 84.2 76.6C83.9 76.6 83.8 76.5 83.8 76.2C83.8 75.6 84.4 74.9 85.7 74.2C85.6 74.9 85.4 75.5 85.1 76H85.1Z"/><path d="M100.5 74.3C100.5 74.3 95.1 77.3 89.5 76.9C87.1 76.7 86.8 81.6 92 80.2C96.1 79 99.8 76.7 101 75.1C101.3 74.7 101.1 74.2 100.5 74.4L100.5 74.3Z"/><path d="M29.6 76C29.6 76 29.3 76.2 28.4 76.7C27.2 77.4 24 77.9 22.2 76.4C21.7 75.9 21.3 75.2 21.1 74.2C21.7 74.3 29.5 75.3 29.8 70.8C30.1 66.5 26.3 65.9 24.5 65.9C21.9 65.9 17.1 67.4 17 73.3C17.2 79.8 24.2 80 24.2 80C24.2 80 28.1 80.5 30.7 77C30.7 76.4 29.6 76 29.6 76L29.6 76ZM24.5 67.5C26.1 67.6 26.8 68.6 26.5 70.6C26.1 73.3 21.7 72.7 20.9 72.6C21 68.8 22.6 67.3 24.5 67.5Z"/><path d="M14.9 78.6C14.6 76.3 15.6 69.8 13.7 67.5C12.8 66.4 11.2 65.6 9.5 65.6C10 64 11.6 59.4 15.2 59.8C17.4 60 17.4 62.3 17.4 62.3C17.4 62.3 19.6 60.8 18.9 58.7C17.7 54.9 11.4 55.6 9.1 60.7C8.4 62.2 8.2 64.5 8.1 65.6C6.9 65.8 5.8 66.2 4.7 67L4.8 56.9C4.8 56.1 0.5 58.6 0.5 59.3L0 80.2C2.8 80.3 4.5 77.7 4.5 77.7L4.6 68.9C5.6 68.5 8.7 67.3 9.4 69.2C10.3 71.5 9.4 78.2 11 80.2C12.5 82.3 15.1 82.3 17.3 81.5C17.3 81.5 15.1 81 14.9 78.6H14.9Z"/><path d="M60.7 77.8C60.6 77.4 60.7 70.6 60.6 70.1C60.5 69.3 60.3 68.7 60 68.2C60 68.2 60 68.2 60 68.2C59.5 66.9 58.2 65.3 54.7 65.4C51.7 65.4 49.7 66.3 48.5 67.6C47.6 68.7 47.9 70.4 49.6 70.6C51.2 70.8 51.5 68.9 51.5 68.6C51.5 67.4 53.2 66.4 54.6 66.7C55.7 66.9 57.2 67.9 57.2 69.1C57.2 69.2 57.2 69.4 57.2 69.5C57 69.8 56.6 70.2 55.9 70.6C54.3 71.4 53.6 71.2 51.8 71.8C48.5 72.7 47 75.1 48.3 78C49.4 80.4 53.7 80.6 56.1 78.1C56.3 77.8 57 77.2 57.4 76.8V77.1C57.4 77.1 57.2 79.9 60 80.2C62.2 80.5 62.8 78.7 62.8 78.7C62.8 78.7 61.1 78.9 60.7 77.8L60.7 77.8ZM53.7 77.5C51.4 77.6 51.1 75.2 52.3 74.2C53.2 73.5 56 73.2 57.4 71.3L57.4 75.2C56.6 75.9 55 77.4 53.7 77.5L53.7 77.5Z"/><path d="M75.4 60.5C73.7 60.6 69.3 59.7 66.6 61.4C65 62.5 64.3 64.4 64.1 66C64.1 66 64.1 66 64.1 66C63.7 68.2 63.7 73.5 63.7 73.5C63.7 73.5 63.7 73.6 63.7 73.7C63.9 78.9 68.3 80.1 70.1 80.3C70.3 80.3 70.7 80.3 70.9 80.3C72.7 80.2 77.2 79.2 77.6 74C77.8 68.4 74 66.5 71.3 66.3C71 66.3 70.9 66.3 70.8 66.3C70.8 66.3 70.6 66.3 70.4 66.3C68.8 66.4 66.9 67.1 65.6 68.5C65.6 68.3 65.7 68 65.7 67.8C66 65.2 67.8 63.5 70 63.6C75.7 63.7 76.6 63.8 78.2 62C79.8 60.2 79.2 59.2 79.2 59.2C79.2 59.2 78.4 60.3 75.4 60.5V60.5ZM70.8 67.8C72.5 68 74 70.1 73.7 73.4C73.3 77.4 71.4 78.3 70.5 78.6C69.7 78.3 67.8 77.3 67.6 73.2C67.5 70 69.1 68 70.8 67.8Z"/><path d="M43.9 60.5C42.2 60.6 37.8 59.7 35.1 61.4C33.5 62.5 32.8 64.4 32.6 66C32.6 66 32.6 66 32.6 66C32.2 68.2 32.2 73.5 32.2 73.5C32.2 73.5 32.2 73.6 32.2 73.7C32.4 78.9 36.8 80.1 38.6 80.3C38.8 80.3 39.2 80.3 39.4 80.3C41.2 80.2 45.7 79.2 46.1 74C46.3 68.4 42.5 66.5 39.8 66.3C39.5 66.3 39.4 66.3 39.3 66.3C39.3 66.3 39.1 66.3 38.8 66.3C37.3 66.4 35.4 67.1 34.1 68.5C34.1 68.3 34.2 68 34.2 67.8C34.5 65.2 36.3 63.5 38.5 63.6C44.2 63.7 45.1 63.8 46.7 62C48.3 60.2 47.7 59.2 47.7 59.2C47.7 59.2 46.9 60.3 43.9 60.5V60.5ZM39.3 67.8C41 68 42.5 70.1 42.2 73.4C41.8 77.4 39.9 78.3 39 78.6C38.2 78.3 36.3 77.3 36.1 73.2C36 70 37.6 68 39.3 67.8Z"/></g></g></symbol></svg>
+<aside class="side" aria-label="Меню">
+  <span class="logo" role="img" aria-label="Кебабця"><svg viewBox="0 0 166 53" aria-hidden="true"><use href="#logo"/></svg></span>
+  <button type="button" class="new" data-go="add"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Нова задача</button>
+  <nav id="sidenav"></nav>
+  <div class="foot"><span class="av" id="sideAv"></span><div><b id="sideName">&nbsp;</b><span id="sidePos"></span></div></div>
+</aside>
 <div id="offline" class="offline" hidden role="status">Немає інтернету. Покажу зміни, щойно зʼявиться звʼязок.</div>
 <main class="wrap" id="app" aria-busy="true">
-  <div class="ahead"><img src="logo.png" alt="Кебабця" width="96" height="34"><span class="me" id="me" aria-hidden="true"></span></div>
-  <div id="demo"></div>
-  <div class="date" id="date">&nbsp;</div>
-  <h1 class="hello" id="hello">&nbsp;</h1>
-  <div id="content">
-    <span class="sr">Завантажую день…</span>
-    <div class="sk" style="height:180px;border-radius:24px"></div>
-    <div class="sk" style="height:22px;width:40%;margin:28px 0 12px"></div>
-    <div class="sk" style="height:76px;border-radius:24px"></div>
-    <div class="sk" style="height:22px;width:40%;margin:28px 0 12px"></div>
-    <div class="sk" style="height:220px;border-radius:24px"></div>
+  <div class="inner">
+    <div class="ahead"><span class="logo" role="img" aria-label="Кебабця"><svg viewBox="0 0 166 53" aria-hidden="true"><use href="#logo"/></svg></span><span class="me" id="me" aria-hidden="true"></span></div>
+    <div id="demo"></div>
+    <div id="content">
+      <span class="sr">Завантажую…</span>
+      <div class="sk" style="height:180px;border-radius:24px"></div>
+      <div class="sk" style="height:22px;width:40%;margin:28px 0 12px"></div>
+      <div class="sk" style="height:220px;border-radius:24px"></div>
+    </div>
   </div>
 </main>
 <div id="toast" class="toast" hidden role="status"></div>
-<nav class="dock" aria-label="Меню">
-  <button type="button" aria-current="page"><span class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></span>День</button>
-  <button type="button" data-soon="Структура"><span class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1.5"/><rect x="2" y="17" width="6" height="5" rx="1.5"/><rect x="16" y="17" width="6" height="5" rx="1.5"/><path d="M12 7v5M5 17v-2.5a2.5 2.5 0 0 1 2.5-2.5h9a2.5 2.5 0 0 1 2.5 2.5V17"/></svg></span>Структура</button>
-  <button type="button" class="plus" id="plus" aria-label="Додати задачу"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button type="button" data-soon="Правила"><span class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg></span>Правила</button>
-  <button type="button" data-soon="Я"><span class="pi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Я</button>
-</nav>
+<nav class="dock" aria-label="Меню" id="dock"></nav>
 <script>
 "use strict";
 const API = "https://obpmsgxanigythxkvrmh.supabase.co/functions/v1/work-bot";
@@ -145,60 +256,97 @@ const initData = tg && tg.initData || "";
 const DEMO = !initData;
 const DAYS = ["Неділя", "Понеділок", "Вівторок", "Середа", "Четвер", "Пʼятниця", "Субота"];
 const MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
+const svg = (d, size = 22, w = 2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
+  den: svg('<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/>'),
+  team: svg('<rect x="9" y="2" width="6" height="5" rx="1.5"/><rect x="2" y="17" width="6" height="5" rx="1.5"/><rect x="16" y="17" width="6" height="5" rx="1.5"/><path d="M12 7v5M5 17v-2.5a2.5 2.5 0 0 1 2.5-2.5h9a2.5 2.5 0 0 1 2.5 2.5V17"/>'),
+  rules: svg('<path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>'),
+  me: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>', 26, 2.6),
   check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
   open: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   back: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
-  alert: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5M12 16h.01"/></svg>',
-  ok: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
-  arrow: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  alert: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5M12 16h.01"/>', 20),
+  ok: svg('<path d="M20 6 9 17l-5-5"/>', 20, 2.4),
+  arrow: svg('<path d="M20 6 9 17l-5-5"/>', 18, 2.4),
   tick: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 18),
+  done: svg('<path d="M20 6 9 17l-5-5"/>', 18, 2.4),
+  moved: svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', 18),
+  plan: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>', 18),
+  target: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', 20),
+  flag: svg('<path d="M4 22V4M4 4h12l-2 4 2 4H4"/>', 20),
+  heart: svg('<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z"/>', 20),
+  doc: svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>', 20),
 };
+const SCREENS = [["den", "День", ICON.den], ["team", "Структура", ICON.team], ["rules", "Правила", ICON.rules], ["me", "Я", ICON.me]];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-let state = null;
+const initial = (s) => (s || "К").trim().charAt(0).toUpperCase();
+let screen = "den";
+let state = null;      // today's tasks
 let filter = "all";
+let period = "week";
+let profile = { name: "", position: "" };
 
-// Theme: Telegram's, else the system's.
 function theme() {
   const dark = tg && tg.colorScheme ? tg.colorScheme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   if (tg && tg.setHeaderColor) { try { tg.setHeaderColor(dark ? "#0F1A19" : "#F3F7F6"); tg.setBackgroundColor(dark ? "#0F1A19" : "#F3F7F6"); } catch (_) {} }
 }
 
-function demoData() {
-  const now = new Date();
-  const iso = (h, m) => { const d = new Date(now); d.setHours(h, m, 0, 0); return d.toISOString(); };
-  const y = new Date(now); y.setDate(y.getDate() - 1);
-  return {
-    name: "", wd: now.getDay(), day: now.toISOString().slice(0, 10),
-    tasks: [
+// ---------- data ----------
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const plusDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+const DEMO_RULES = [
+  ["Кожна задача має одного головного.", "Двоє можуть робити, відповідає один."],
+  ["Задача без дедлайну не задача.", "Ставиш іншому: вказуєш, до коли і що здати."],
+  ["Пиши задачі щодня зранку.", "До 10:00 у «День» є план на сьогодні."],
+  ["Не встигаєш: скажи до дедлайну.", "Перенести можна, мовчати не можна."],
+  ["Рішення фіксуємо письмово.", "Коментар у задачі, а не «я ж казав усно»."],
+  ["Відповідаємо колегам за день.", "Хоча б «бачу, візьму завтра»."],
+  ["Паролі і картки не пишемо в задачах.", "Ні в апці, ні в Trello."],
+];
+const demo = {
+  day: null, rulesOk: null,
+  make() {
+    const now = new Date();
+    const at = (h, m) => { const d = new Date(now); d.setHours(h, m, 0, 0); return d.toISOString(); };
+    const y = new Date(now); y.setDate(y.getDate() - 1);
+    this.day = { name: "", position: "", wd: now.getDay(), day: iso(now), tasks: [
       { id: 1, title: "Звіт за тиждень", status: "open", source: "plan", done_at: null, from: y.toISOString() },
       { id: 2, title: "Пуш на вихідні", status: "open", source: "plan", done_at: null, from: null },
       { id: 3, title: "Фото нового кебабу для сайту", status: "open", source: "day", done_at: null, from: null },
-      { id: 4, title: "Контент-план місяця", status: "done", source: "plan", done_at: iso(11, 20), from: null },
-      { id: 5, title: "Відповісти на відгуки", status: "done", source: "plan", done_at: iso(10, 5), from: null },
-    ],
-  };
-}
-
-async function call(action, extra) {
+      { id: 4, title: "Контент-план місяця", status: "done", source: "plan", done_at: at(11, 20), from: null },
+      { id: 5, title: "Відповісти на відгуки", status: "done", source: "plan", done_at: at(10, 5), from: null },
+    ] };
+  },
+};
+async function call(action, extra = {}) {
   if (DEMO) {
-    await new Promise((r) => setTimeout(r, 250));
-    if (!state) return demoData();
-    if (action === "toggle") {
-      const t = state.tasks.find((x) => x.id === extra.id);
-      t.status = extra.done ? "done" : "open"; t.done_at = extra.done ? new Date().toISOString() : null;
+    await new Promise((r) => setTimeout(r, 200));
+    if (!demo.day) demo.make();
+    const d = demo.day;
+    if (action === "toggle") { const t = d.tasks.find((x) => x.id === extra.id); t.status = extra.done ? "done" : "open"; t.done_at = extra.done ? new Date().toISOString() : null; }
+    if (action === "add" && extra.day === d.day) d.tasks.push({ id: Date.now(), title: extra.title, status: "open", source: "day", done_at: null, from: null });
+    if (action === "team") return { people: [
+      { name: "Твоє імʼя", position: "твоя посада", me: true }, { name: "Колега", position: "посада колеги", me: false }, { name: "Колега", position: "посада колеги", me: false },
+    ] };
+    if (action === "rules_ok") demo.rulesOk = new Date().toISOString();
+    if (action === "rules" || action === "rules_ok") return { rules: DEMO_RULES, ok_at: demo.rulesOk };
+    if (action === "me") {
+      const week = extra.period !== "month";
+      const wd = (new Date().getDay() + 6) % 7;
+      const bars = week ? ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"].map((label, i) => ({ label, n: i < wd ? [4, 5, 4, 3, 2, 0, 0][i] : i === wd ? 2 : 0, now: i === wd, future: i > wd }))
+        : ["1–7", "8–14", "15–21", "22–28", "29–31"].map((label, i) => ({ label, n: [14, 16, 12, 0, 0][i], now: i === 2, future: i > 2 }));
+      return { name: "", position: "", period: week ? "week" : "month", from: "", to: "", closed: bars.reduce((a, b) => a + b.n, 0), open: 3, carried: week ? 1 : 4, planDays: week ? Math.max(1, wd) : 14, workDays: week ? wd + 1 : 15, bars };
     }
-    return JSON.parse(JSON.stringify(state));
+    return JSON.parse(JSON.stringify(d));
   }
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 20000);
   try {
-    const res = await fetch(`${API}?api=${action}`, {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ initData, ...extra }), signal: ctl.signal,
-    });
+    const res = await fetch(`${API}?api=${action}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ initData, ...extra }), signal: ctl.signal });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error || "server");
     return body;
@@ -208,87 +356,50 @@ async function call(action, extra) {
     throw e;
   } finally { clearTimeout(timer); }
 }
-
 const why = (e) => ({
   timeout: "Сервер не відповів за 20 секунд.",
   offline: "Немає інтернету.",
   access: "Твій доступ ще не підтвердив адмін. Напиши боту /start.",
   auth: "Не вдалося перевірити, що це ти. Закрий апку і відкрий її знову з бота.",
   task: "Цю задачу не знайдено. Можливо, її вже прибрали.",
+  title: "Напиши, що треба зробити (до 300 знаків).",
+  date: "Дата має бути від сьогодні до двох місяців уперед.",
 }[e.message] || "Щось пішло не так на сервері.");
 
-function hhmm(iso) { const d = new Date(iso); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; }
-function daysAgo(iso) {
-  const a = new Date(iso); a.setHours(0, 0, 0, 0);
-  const b = new Date(); b.setHours(0, 0, 0, 0);
-  const n = Math.max(1, Math.round((b - a) / 864e5));
-  return n === 1 ? "з учора" : `${n} ${n < 5 ? "дні" : "днів"}`;
+// ---------- shell ----------
+function navHtml(kind) {
+  const items = SCREENS.map(([key, label, icon]) => `<button type="button" data-go="${key}" ${screen === key ? 'aria-current="page"' : ""}>${kind === "dock" ? `<span class="pi">${icon}</span>` : icon}${label}</button>`);
+  if (kind === "dock") items.splice(2, 0, `<button type="button" class="plus" data-go="add" aria-label="Додати задачу">${ICON.plus}</button>`);
+  return items.join("");
 }
-const SOURCE = { plan: "Ранковий план", day: "Додано вдень", evening: "Поза планом" };
-
-function render() {
-  const s = state;
-  const tasks = s.tasks;
-  const done = tasks.filter((t) => t.status === "done");
-  const open = tasks.filter((t) => t.status !== "done");
-  const carried = open.filter((t) => t.from);
-  const d = new Date(s.day + "T12:00:00");
-  $("date").textContent = `${DAYS[s.wd]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;
-  $("hello").textContent = s.name ? `Привіт, ${s.name}` : "Привіт!";
-  $("me").textContent = (s.name || "К").trim().charAt(0).toUpperCase();
-  $("demo").innerHTML = DEMO ? '<div class="demo">Це приклад з вигаданими задачами. Справжній день відкривається з бота кнопкою «WORK».</div>' : "";
-
-  const total = tasks.length;
-  const C = 2 * Math.PI * 44;
-  const part = total ? (done.length / total) * C : 0;
-  const ring = `<div class="ring" role="img" aria-label="Зроблено ${done.length} з ${total}">
-    <svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="44" stroke="rgba(255,255,255,.18)" stroke-width="10" fill="none"/>
-    <circle class="v" cx="52" cy="52" r="44" stroke="#F49AB9" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${part.toFixed(1)} ${C.toFixed(1)}" ${part ? "" : 'opacity="0"'}/></svg>
-    <div class="val"><div><b>${done.length}/${total}</b><span>задач</span></div></div></div>`;
-
-  const needs = carried.length
-    ? `<div class="needs">${carried.map((t) => `<div class="nrow"><div class="ic">${ICON.alert}</div>
-        <div><div class="t">${esc(t.title)}</div><div class="s"><span class="late">Перенесено</span> · ${daysAgo(t.from)}</div></div>
-        <button type="button" class="arr" data-id="${t.id}" data-done="1" aria-label="Позначити зробленим: ${esc(t.title)}">${ICON.arrow}</button></div>`).join("")}</div>`
-    : `<div class="calm"><i>${ICON.ok}</i><div>Нічого не горить: з минулих днів нічого не лишилось.</div></div>`;
-
-  const shown = filter === "open" ? open : filter === "done" ? done : tasks;
-  const chip = (key, label, n) => `<button type="button" class="chip" role="tab" aria-selected="${filter === key}" data-f="${key}">${label} <em>${n}</em></button>`;
-  let rows;
-  if (!total) rows = `<div class="empty"><b>Плану на сьогодні ще немає.</b>Напиши його боту в чаті одним повідомленням, наприклад: «банери глово, звіт по пушах».</div>`;
-  else if (!shown.length) rows = `<div class="empty">${filter === "done" ? "Ще нічого не позначено зробленим. Натисни на кружечок біля задачі." : "Усе зроблено. Гарна робота!"}</div>`;
-  else rows = shown.map((t) => {
-    const isDone = t.status === "done";
-    const sub = isDone ? `${SOURCE[t.source] || "Моя"} · готово ${hhmm(t.done_at)}` : (SOURCE[t.source] || "Моя");
-    return `<div class="task${isDone ? " d" : ""}">
-      <button type="button" class="cbx" role="checkbox" aria-checked="${isDone}" data-id="${t.id}" data-done="${isDone ? 0 : 1}" aria-label="${esc(t.title)}"><span class="cb${isDone ? " on" : ""}">${isDone ? ICON.tick : ""}</span></button>
-      <div class="body"><div class="t">${esc(t.title)}</div><div class="s">${sub}</div>${!isDone && t.from ? '<span class="pill">Перенесено</span>' : ""}</div></div>`;
-  }).join("");
-
-  $("content").innerHTML = `
-    <section class="focus" aria-label="Сьогодні">
-      <div class="lbl"><span>Сьогодні</span><span>підсумок о 17:30</span></div>
-      ${ring}
-      <div class="mini">
-        <div><i>${ICON.check}</i>Готово<b>${done.length}</b></div>
-        <div><i>${ICON.open}</i>Відкрито<b>${open.length}</b></div>
-        <div><i>${ICON.back}</i>З минулих днів<b>${carried.length}</b></div>
-      </div>
-    </section>
-    <div class="sect"><h2>Потребує тебе</h2><span>${carried.length}</span></div>
-    ${needs}
-    <div class="sect"><h2>Мої задачі</h2><span>${total}</span></div>
-    <div class="chips" role="tablist" aria-label="Фільтр задач">${chip("all", "Усі", total)}${chip("open", "Відкриті", open.length)}${chip("done", "Готово", done.length)}</div>
-    <div class="list" role="tabpanel">${rows}</div>`;
-  $("app").setAttribute("aria-busy", "false");
+function shell() {
+  $("dock").innerHTML = navHtml("dock");
+  $("sidenav").innerHTML = navHtml("side");
+  $("me").textContent = profile.name || state ? initial(profile.name) : "";
+  $("sideAv").textContent = initial(profile.name);
+  $("sideName").textContent = profile.name || "Кебабця WORK";
+  $("sidePos").textContent = profile.position || "";
+  $("demo").innerHTML = DEMO ? '<div class="demo">Це приклад з вигаданими даними. Справжня апка відкривається з бота кнопкою «WORK».</div>' : "";
+  if (tg && tg.BackButton) { screen === "add" ? tg.BackButton.show() : tg.BackButton.hide(); }
 }
-
-function showError(e) {
-  $("app").setAttribute("aria-busy", "false");
-  $("content").innerHTML = `<div class="err" role="alert"><h2>День не завантажився</h2><p>${esc(why(e))}</p><button type="button" class="btn" id="retry">Спробувати ще раз</button></div>`;
-  $("retry").onclick = load;
+function go(to, push = true) {
+  screen = SCREENS.some(([k]) => k === to) || to === "add" ? to : "den";
+  if (push && location.hash !== "#" + screen) history.pushState(null, "", "#" + screen);
+  $("toast").hidden = true;
+  shell();
+  scrollTo(0, 0);
+  ({ den: loadDay, add: renderAdd, team: loadTeam, rules: loadRules, me: loadMe })[screen]();
 }
-
+function loading(h = 220) {
+  $("app").setAttribute("aria-busy", "true");
+  $("content").innerHTML = `<span class="sr">Завантажую…</span><div class="sk" style="height:40px;width:50%;margin-bottom:18px"></div><div class="sk" style="height:${h}px;border-radius:24px"></div>`;
+}
+function done() { $("app").setAttribute("aria-busy", "false"); }
+function showError(e, title, retry) {
+  done();
+  $("content").innerHTML = `<div class="err" role="alert"><h2>${esc(title)}</h2><p>${esc(why(e))}</p><button type="button" class="btn" id="retry">Спробувати ще раз</button></div>`;
+  $("retry").onclick = retry;
+}
 let toastTimer;
 function toast(text, undo) {
   const el = $("toast");
@@ -298,12 +409,85 @@ function toast(text, undo) {
   if (undo) $("undo").onclick = () => { el.hidden = true; undo(); };
   toastTimer = setTimeout(() => { el.hidden = true; }, 6000);
 }
+function setProfile(p) {
+  if (p && (p.name !== undefined)) { profile = { name: p.name || "", position: p.position || "" }; shell(); }
+}
 
+// ---------- День ----------
+function hhmm(v) { const d = new Date(v); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; }
+function daysAgo(v) {
+  const a = new Date(v); a.setHours(0, 0, 0, 0);
+  const b = new Date(); b.setHours(0, 0, 0, 0);
+  const n = Math.max(1, Math.round((b - a) / 864e5));
+  return n === 1 ? "з учора" : `${n} ${n < 5 ? "дні" : "днів"}`;
+}
+const SOURCE = { plan: "Ранковий план", day: "Додано вдень", evening: "Поза планом" };
+function renderDay() {
+  if (screen !== "den") return;
+  const s = state;
+  const tasks = s.tasks;
+  const fin = tasks.filter((t) => t.status === "done");
+  const open = tasks.filter((t) => t.status !== "done");
+  const carried = open.filter((t) => t.from);
+  const d = new Date(s.day + "T12:00:00");
+  const total = tasks.length;
+  const C = 2 * Math.PI * 44;
+  const part = total ? (fin.length / total) * C : 0;
+  const ring = `<div class="ring" role="img" aria-label="Зроблено ${fin.length} з ${total}">
+    <svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="44" stroke="rgba(255,255,255,.18)" stroke-width="10" fill="none"/>
+    <circle class="v" cx="52" cy="52" r="44" stroke="#F49AB9" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${part.toFixed(1)} ${C.toFixed(1)}" ${part ? "" : 'opacity="0"'}/></svg>
+    <div class="val"><div><b>${fin.length}/${total}</b><span>задач</span></div></div></div>`;
+  const needs = carried.length
+    ? `<div class="needs">${carried.map((t) => `<div class="nrow"><div class="ic">${ICON.alert}</div>
+        <div><div class="t">${esc(t.title)}</div><div class="s"><span class="late">Перенесено</span> · ${daysAgo(t.from)}</div></div>
+        <button type="button" class="arr" data-id="${t.id}" data-done="1" aria-label="Позначити зробленим: ${esc(t.title)}">${ICON.arrow}</button></div>`).join("")}</div>`
+    : `<div class="calm"><i>${ICON.ok}</i><div>Нічого не горить: з минулих днів нічого не лишилось.</div></div>`;
+  const shown = filter === "open" ? open : filter === "done" ? fin : tasks;
+  const chip = (key, label, n) => `<button type="button" class="chip" role="tab" aria-selected="${filter === key}" data-f="${key}">${label} <em>${n}</em></button>`;
+  let rows;
+  if (!total) rows = `<div class="empty"><b>Плану на сьогодні ще немає.</b>Додай задачу кнопкою «＋» або напиши план боту в чаті одним повідомленням.</div>`;
+  else if (!shown.length) rows = `<div class="empty">${filter === "done" ? "Ще нічого не позначено зробленим. Натисни на кружечок біля задачі." : "Усе зроблено. Гарна робота!"}</div>`;
+  else rows = shown.map((t) => {
+    const isDone = t.status === "done";
+    const sub = isDone ? `${SOURCE[t.source] || "Моя"} · готово ${hhmm(t.done_at)}` : (SOURCE[t.source] || "Моя");
+    return `<div class="task${isDone ? " d" : ""}">
+      <button type="button" class="cbx" role="checkbox" aria-checked="${isDone}" data-id="${t.id}" data-done="${isDone ? 0 : 1}" aria-label="${esc(t.title)}"><span class="cb${isDone ? " on" : ""}">${isDone ? ICON.tick : ""}</span></button>
+      <div class="body"><div class="t">${esc(t.title)}</div><div class="s">${sub}</div>${!isDone && t.from ? '<span class="pill">Перенесено</span>' : ""}</div></div>`;
+  }).join("");
+  $("content").innerHTML = `
+    <div class="date">${DAYS[s.wd]}, ${d.getDate()} ${MONTHS[d.getMonth()]}</div>
+    <h1 class="hello">${s.name ? `Привіт, ${esc(s.name)}` : "Привіт!"}</h1>
+    <div class="grid2">
+      <div>
+        <section class="focus" aria-label="Сьогодні">
+          <div class="lbl"><span>Сьогодні</span><span>підсумок о 17:30</span></div>
+          ${ring}
+          <div class="mini">
+            <div><i>${ICON.check}</i>Готово<b>${fin.length}</b></div>
+            <div><i>${ICON.open}</i>Відкрито<b>${open.length}</b></div>
+            <div><i>${ICON.back}</i>З минулих днів<b>${carried.length}</b></div>
+          </div>
+        </section>
+        <div class="sect"><h2>Потребує тебе</h2><span>${carried.length}</span></div>
+        ${needs}
+      </div>
+      <div>
+        <div class="sect"><h2>Мої задачі</h2><span>${total}</span></div>
+        <div class="chips" role="tablist" aria-label="Фільтр задач">${chip("all", "Усі", total)}${chip("open", "Відкриті", open.length)}${chip("done", "Готово", fin.length)}</div>
+        <div class="list" role="tabpanel">${rows}<button type="button" class="add-inline" data-go="add"><i>${svg('<path d="M12 5v14M5 12h14"/>', 14, 3)}</i>Додати задачу</button></div>
+      </div>
+    </div>`;
+  done();
+}
+async function loadDay() {
+  if (state) renderDay(); else loading(180);
+  try { state = await call("day"); setProfile(state); renderDay(); } catch (e) { if (screen === "den") showError(e, "День не завантажився", loadDay); }
+}
 async function toggle(id, toDone, btn) {
   if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
   try {
     state = await call("toggle", { id, done: toDone });
-    render();
+    renderDay();
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
     const t = state.tasks.find((x) => x.id === id);
     toast(toDone ? `Зроблено: ${t ? t.title : ""}` : "Знову відкрито", () => toggle(id, !toDone));
@@ -313,27 +497,155 @@ async function toggle(id, toDone, btn) {
   }
 }
 
-async function load() {
-  $("app").setAttribute("aria-busy", "true");
-  try { state = await call("day"); render(); } catch (e) { showError(e); }
+// ---------- ＋ ----------
+let addWhen = "today";
+function renderAdd() {
+  const today = plusDays(0), tomorrow = plusDays(1);
+  const fri = (() => { const d = new Date(); const n = (5 - d.getDay() + 7) % 7; d.setDate(d.getDate() + n); return iso(d); })();
+  const opt = (key, label) => `<button type="button" class="chip" aria-pressed="${addWhen === key}" data-when="${key}">${label}</button>`;
+  $("content").innerHTML = `
+    <div class="narrow">
+      <h1 class="hello">Нова задача</h1>
+      <p class="lead">Задача зʼявиться у «День» на вибрану дату. Зранку бот покаже її в плані.</p>
+      <form class="form" id="addForm" novalidate>
+        <div class="field"><label for="title">Що зробити</label>
+          <input class="inp" id="title" name="title" maxlength="300" autocomplete="off" placeholder="Наприклад: пуш на вихідні" aria-describedby="titleHint">
+          <div class="hint" id="titleHint">Одна задача, коротко. Кілька задач можна написати боту в чаті.</div></div>
+        <div class="field"><span class="lab" id="whenLab">Коли</span>
+          <div class="row" role="group" aria-labelledby="whenLab">${opt("today", "Сьогодні")}${opt("tomorrow", "Завтра")}${fri !== today && fri !== tomorrow ? opt("fri", "Пт") : ""}
+            <input class="date-inp" type="date" id="whenDate" min="${today}" max="${(() => { const d = new Date(); d.setDate(d.getDate() + 60); return iso(d); })()}" aria-label="Інша дата"></div></div>
+        <div class="field"><span class="lab">Хто робить</span>
+          <div class="row"><span class="who"><span class="av">${esc(initial(profile.name))}</span>Я</span></div>
+          <div class="hint">Ставити задачі колегам можна буде на наступному етапі.</div></div>
+        <button type="submit" class="main-btn" id="addBtn">Додати задачу</button>
+      </form>
+    </div>`;
+  done();
+  $("addForm").dataset.fri = fri;
+  setTimeout(() => $("title") && $("title").focus(), 50);
+}
+async function submitAdd(ev) {
+  ev.preventDefault();
+  const input = $("title"), btn = $("addBtn"), hint = $("titleHint");
+  const title = input.value.replace(/\s+/g, " ").trim();
+  if (!title) { input.setAttribute("aria-invalid", "true"); hint.textContent = "Напиши, що треба зробити."; hint.className = "hint bad"; input.focus(); return; }
+  const when = addWhen === "today" ? plusDays(0) : addWhen === "tomorrow" ? plusDays(1) : addWhen === "fri" ? $("addForm").dataset.fri : $("whenDate").value;
+  if (!when) { toast("Вибери дату."); return; }
+  btn.disabled = true; btn.textContent = "Зберігаю…";
+  try {
+    const res = await call("add", { title, day: when });
+    state = res; addWhen = "today";
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+    go("den");
+    toast(when === plusDays(0) ? `Додано: ${title}` : `Додано на ${new Date(when + "T12:00:00").getDate()} ${MONTHS[new Date(when + "T12:00:00").getMonth()]}: ${title}`);
+  } catch (e) {
+    btn.disabled = false; btn.textContent = "Додати задачу";
+    toast(`${why(e)} Задачу не збережено.`);
+  }
 }
 
-document.addEventListener("click", (ev) => {
-  const f = ev.target.closest("[data-f]");
-  if (f) { filter = f.dataset.f; render(); return; }
-  const b = ev.target.closest("[data-id]");
-  if (b) { toggle(Number(b.dataset.id), b.dataset.done === "1", b); return; }
-  const soon = ev.target.closest("[data-soon]");
-  if (soon) { toast(`Екран «${soon.dataset.soon}» буде наступним.`); return; }
-  if (ev.target.closest("#plus")) toast("Задачу поки додаєш у чаті бота: просто напиши її. Екран «＋» буде наступним.");
-});
-addEventListener("offline", () => { $("offline").hidden = false; });
-addEventListener("online", () => { $("offline").hidden = true; load(); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && state) load(); });
+// ---------- Структура ----------
+async function loadTeam() {
+  loading(300);
+  try {
+    const { people } = await call("team");
+    if (screen !== "team") return;
+    const av = ["var(--vl);color:var(--vd)", "var(--tl);color:var(--acc)", "var(--pl);color:var(--pd)", "var(--ol);color:var(--od)", "var(--bl);color:var(--bd)"];
+    $("content").innerHTML = `
+      <h1 class="hello">Структура</h1>
+      <div class="lead-card"><b>Хто в Кебабця WORK</b><div class="tags"><span class="tag">${people.length} ${people.length === 1 ? "людина" : people.length < 5 ? "людини" : "людей"}</span><span class="tag">доступ підтверджує адмін</span></div></div>
+      <div class="people">${people.map((p, i) => `<div class="person${p.me ? " me-card" : ""}"><span class="av" style="background:${av[i % av.length]}">${esc(initial(p.name))}</span>
+        <div><div class="t">${esc(p.name || "Без імені")}${p.me ? ' <span class="you">· це ти</span>' : ""}</div><div class="s">${esc(p.position || "посаду не вказано")}</div></div></div>`).join("")}</div>
+      <p class="note">Відділи і хто кому звітує зʼявляться після анкети посад. Поки тут усі, кому адмін відкрив доступ.</p>`;
+    done();
+  } catch (e) { if (screen === "team") showError(e, "Структура не завантажилась", loadTeam); }
+}
 
-if (tg) { tg.ready(); tg.expand(); tg.onEvent && tg.onEvent("themeChanged", theme); }
+// ---------- Правила ----------
+async function loadRules(agree) {
+  if (!agree) loading(300);
+  try {
+    const r = await call(agree ? "rules_ok" : "rules");
+    if (screen !== "rules") return;
+    const okAt = r.ok_at ? new Date(r.ok_at) : null;
+    $("content").innerHTML = `
+      <h1 class="hello">Правила</h1>
+      <div class="rules-grid">
+        <div>
+          <section class="phil"><small>НАША ФІЛОСОФІЯ</small><h2>«Щастя любить шаурму»</h2><p>Місію і бачення додамо, щойно керівник їх затвердить. Вони стануть тут першими.</p></section>
+          <div class="tiles">
+            <div class="tile t1">${ICON.target}<div><b>Місія</b><br><span>чекає тексту</span></div></div>
+            <div class="tile t2">${ICON.flag}<div><b>Бачення</b><br><span>чекає тексту</span></div></div>
+            <div class="tile t3">${ICON.heart}<div><b>Цінності</b><br><span>чекає тексту</span></div></div>
+            <div class="tile t4">${ICON.doc}<div><b>Як ми працюємо</b><br><span>${r.rules.length} правил</span></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="sect"><h2>Як ми працюємо</h2><span>${r.rules.length} правил</span></div>
+          <ol class="rules">${r.rules.map(([a, b]) => `<li><div><b>${esc(a)}</b> ${esc(b)}</div></li>`).join("")}</ol>
+          ${okAt ? `<div class="agreed">${ICON.ok}Прочитано ${okAt.getDate()} ${MONTHS[okAt.getMonth()]}</div>` : '<button type="button" class="agree" id="agree">Прочитано, погоджуюсь</button>'}
+        </div>
+      </div>`;
+    done();
+    if (agree) toast("Дякую! Позначено: правила прочитано.");
+  } catch (e) { if (screen === "rules") (agree ? toast(`${why(e)} Не збережено, натисни ще раз.`) : showError(e, "Правила не завантажились", () => loadRules())); }
+}
+
+// ---------- Я ----------
+async function loadMe() {
+  loading(360);
+  try {
+    const m = await call("me", { period });
+    if (screen !== "me") return;
+    setProfile(m);
+    const max = Math.max(1, ...m.bars.map((b) => b.n));
+    const range = m.from ? `${+m.from.slice(8)}.${m.from.slice(5, 7)}–${+m.to.slice(8)}.${m.to.slice(5, 7)}` : "";
+    const stat = (icon, label, value) => `<div class="stat"><i>${icon}</i><span>${label}</span><b>${value}</b></div>`;
+    $("content").innerHTML = `
+      <div class="prof"><span class="av">${esc(initial(m.name))}</span><div><h1>${esc(m.name || "Твій профіль")}</h1><div class="s">${esc(m.position || "")}</div></div></div>
+      <div class="seg narrow" role="tablist" aria-label="Період"><button type="button" role="tab" aria-selected="${period === "week"}" data-period="week">Тиждень</button><button type="button" role="tab" aria-selected="${period === "month"}" data-period="month">Місяць</button></div>
+      <div class="stats">
+        ${stat(ICON.done, "Закрито", m.closed)}
+        ${stat(ICON.clock, "Відкрито", m.open)}
+        ${stat(ICON.moved, "Переносилось", m.carried)}
+        ${stat(ICON.plan, "Днів з планом", `${m.planDays} <small>з ${m.workDays}</small>`)}
+      </div>
+      <div class="chart"><div class="hd">Закрито по ${period === "week" ? "днях" : "тижнях"}<span>${range}</span></div>
+        <div class="bars" role="img" aria-label="${m.bars.map((b) => `${b.label}: ${b.n}`).join(", ")}">${m.bars.map((b) => `<div class="bar${b.now ? " now" : ""}"><b>${b.future ? "" : b.n}</b><div class="col" style="height:100%"><div style="height:${(b.n / max) * 100}%"></div></div><span>${b.label}</span></div>`).join("")}</div></div>
+      <p class="note">Рахую задачі за днем, на який вони стоять. «Переносилось»: задачі, які переїхали з попередніх днів.</p>`;
+    done();
+  } catch (e) { if (screen === "me") showError(e, "Статистика не завантажилась", loadMe); }
+}
+
+// ---------- events ----------
+document.addEventListener("click", (ev) => {
+  const g = ev.target.closest("[data-go]");
+  if (g) { go(g.dataset.go); return; }
+  const f = ev.target.closest("[data-f]");
+  if (f) { filter = f.dataset.f; renderDay(); return; }
+  const w = ev.target.closest("[data-when]");
+  if (w) { addWhen = w.dataset.when; $("whenDate").value = ""; document.querySelectorAll("[data-when]").forEach((b) => b.setAttribute("aria-pressed", b === w)); return; }
+  const p = ev.target.closest("[data-period]");
+  if (p) { period = p.dataset.period; loadMe(); return; }
+  if (ev.target.closest("#agree")) { ev.target.closest("#agree").disabled = true; loadRules(true); return; }
+  const b = ev.target.closest("[data-id]");
+  if (b) toggle(Number(b.dataset.id), b.dataset.done === "1", b);
+});
+document.addEventListener("change", (ev) => {
+  if (ev.target.id === "whenDate" && ev.target.value) { addWhen = "date"; document.querySelectorAll("[data-when]").forEach((x) => x.setAttribute("aria-pressed", "false")); }
+});
+document.addEventListener("submit", (ev) => { if (ev.target.id === "addForm") submitAdd(ev); });
+document.addEventListener("input", (ev) => { if (ev.target.id === "title" && ev.target.getAttribute("aria-invalid")) { ev.target.removeAttribute("aria-invalid"); $("titleHint").className = "hint"; $("titleHint").textContent = "Одна задача, коротко."; } });
+addEventListener("popstate", () => go(location.hash.slice(1) || "den", false));
+addEventListener("offline", () => { $("offline").hidden = false; });
+addEventListener("online", () => { $("offline").hidden = true; if (screen === "den") loadDay(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && screen === "den" && state) loadDay(); });
+if (tg) {
+  tg.ready(); tg.expand();
+  if (tg.onEvent) { tg.onEvent("themeChanged", theme); tg.onEvent("backButtonClicked", () => history.length > 1 ? history.back() : go("den")); }
+}
 theme();
-load();
+go(location.hash.slice(1) || "den", false);
 </script>
 </body>
 </html>
