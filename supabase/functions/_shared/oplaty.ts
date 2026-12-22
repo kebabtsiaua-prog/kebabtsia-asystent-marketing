@@ -9,7 +9,7 @@ import { activeLocations, b64, db, esc, type Location } from "./common.ts";
 import { tg, tgFile } from "./telegram.ts";
 import { kyiv, kyivDay } from "./time.ts";
 
-type Cfg = { chat_id: number; enabled: boolean; pin_msg_id?: number; remind_msg_id?: number; remind_day?: string; tag?: string };
+type Cfg = { chat_id: number; enabled: boolean; delete?: number[]; deleted?: Record<string, boolean | string>; pin_msg_id?: number; remind_msg_id?: number; remind_day?: string; tag?: string };
 type Op = {
   id: number; chat_id: number; msg_id: number; card_msg_id: number | null; kind: "fop" | "card"; status: "open" | "paid" | "cancelled";
   author: string; file_name: string | null; sum: number | null; recipient: string | null; purpose: string | null; edrpou: string | null;
@@ -413,8 +413,22 @@ export async function onGroupCallback(cb: any): Promise<boolean> {
 
 // From the every-minute tick: Mon–Fri at 12:00 one reminder about unpaid FOP invoices; yesterday's is deleted.
 export async function oplatyTick(now: number): Promise<string> {
-  const cfg = await kvGet<Cfg>("oplaty");
+  let cfg = await kvGet<Cfg>("oplaty");
   if (!cfg?.enabled) return "off";
+  // Claude can remove the bot's own messages in the chat: ids put in cfg.delete are deleted on the next tick,
+  // the result is kept in cfg.deleted (true = gone) so Claude can confirm it.
+  if (cfg.delete?.length) {
+    const deleted: Record<string, boolean | string> = {};
+    for (const id of cfg.delete) {
+      const r = await tg("deleteMessage", { chat_id: cfg.chat_id, message_id: id });
+      deleted[String(id)] = r.ok ? true : String(r.description ?? "error");
+    }
+    const next: Cfg = { ...cfg, deleted };
+    delete next.delete;
+    if (next.pin_msg_id && cfg.delete.includes(next.pin_msg_id)) delete next.pin_msg_id;
+    await kvSet("oplaty", next);
+    cfg = next;
+  }
   const p = kyiv(new Date(now));
   const today = kyivDay(new Date(now));
   if (p.wd === 0 || p.wd === 6 || p.h < 12 || cfg.remind_day === today) return "not now";
