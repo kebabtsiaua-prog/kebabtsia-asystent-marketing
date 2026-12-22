@@ -35,8 +35,16 @@ function link(chat: number, msg: number): string | null {
   return s.startsWith("-100") ? `https://t.me/c/${s.slice(4)}/${msg}` : null;
 }
 
-function findLocation(text: string, locs: Location[]): string | null {
+// The finance sheet's «Куди» list (as_kv 'oplaty_kudy', copied from the month's підрахунок tab), so a card's place
+// is exactly what goes into the sheet. Without it, the active locations.
+async function kudyList(): Promise<string[]> {
+  const k = await kvGet<string[]>("oplaty_kudy");
+  return k?.length ? k : (await activeLocations()).map((l) => l.name);
+}
+
+function findLocation(text: string, locs: Location[], kudy: string[] = []): string | null {
   const t = text.toLowerCase();
+  for (const k of kudy) if (k.length > 3 && !/\(\d+\)|кабінет/.test(k) && t.includes(k.toLowerCase())) return k;
   for (const l of locs) {
     for (const a of [l.name, ...(l.aliases ?? [])]) if (a && a.length > 3 && t.includes(a.toLowerCase())) return l.name;
   }
@@ -67,7 +75,7 @@ async function readFile(file: any): Promise<{ sum: number | null; recipient: str
           {
             type: "text",
             text: "Це український платіжний документ. Відповідай ТІЛЬКИ JSON без пояснень: " +
-              '{"doc":"рахунок|акт|видаткова|інше","sum":число до сплати з ПДВ або null,"recipient":"постачальник (хто отримує гроші), коротко, напр. ФОП Іваненко І.І.","purpose":"за що, до 60 символів","edrpou":"ЄДРПОУ/ІПН постачальника або null"}',
+              '{"doc":"рахунок|акт|видаткова|оплата|інше" (оплата = скрін/квитанція виконаного платежу з банку),"sum":число до сплати (для оплати: сума платежу без комісії) або null,"recipient":"постачальник (хто отримує гроші), коротко, напр. ФОП Іваненко І.І.","purpose":"за що, до 60 символів","edrpou":"ЄДРПОУ/ІПН постачальника або null"}',
           },
         ],
       }],
@@ -189,6 +197,47 @@ export async function onGroupMessage(msg: any) {
     }
   }
 
+  // A payment screenshot that is NOT a reply: matched to the one open request with the same sum (bank fee allowed);
+  // with no such request it is a payment without a request (e.g. «Шептицький» under a card transfer) and goes in as paid.
+  // deno-lint-ignore no-explicit-any
+  const tagged = [...(msg.entities ?? []), ...(msg.caption_entities ?? [])].some((e: any) => e.type === "mention" || e.type === "text_mention");
+  const asksWords = /оплат|рахун|сплат/i.test(text) && !/^оплачено/i.test(text);
+  if (!reply && (photo || imageDoc) && !asksWords) {
+    const r = await readFile(imageDoc ?? photo);
+    if (r.doc !== "оплата" || r.sum == null) {
+      // A photo of an invoice with only a tag («@Solomiia») is still a request.
+      if (tagged && r.doc !== "інше") {
+        await create(cfg, {
+          chat_id: chat, msg_id: msg.message_id, kind: "fop", status: "open", author, sum: r.sum, recipient: r.recipient,
+          purpose: r.purpose ?? purposeOf(text), edrpou: r.edrpou, location: findLocation(text, await activeLocations(), await kudyList()),
+        }, msg.message_id);
+      }
+      return;
+    }
+    const open = (await openOps(chat)).filter((o) => o.sum != null && Math.abs(o.sum - r.sum!) <= Math.max(10, o.sum * 0.02));
+    const now = new Date().toISOString();
+    if (open.length === 1) {
+      const { data: upd } = await db.from("as_oplaty").update({ status: "paid", paid_by: author, paid_at: now, proof: String(msg.message_id) }).eq("id", open[0].id).select().single();
+      if (upd) await editCard(upd as Op);
+    } else {
+      const fop = /solom|солом/i.test(author);
+      const { data: row } = await db.from("as_oplaty").insert({
+        chat_id: chat, msg_id: msg.message_id, kind: fop ? "fop" : "card", status: "paid", author, sum: r.sum, recipient: r.recipient,
+        purpose: purposeOf(text) ?? r.purpose, location: findLocation(text, await activeLocations(), await kudyList()), paid_by: author, paid_at: now, proof: String(msg.message_id),
+      }).select().single();
+      if (row && open.length > 1) {
+        // Two requests with the same sum: ask on the screenshot which one, instead of guessing.
+        await tg("sendMessage", {
+          chat_id: chat, text: `Цей скрін на ${money(r.sum)} підходить до кількох запитів. Натисни «Оплачено» на потрібній картці.`, disable_notification: true,
+          reply_parameters: { message_id: msg.message_id, allow_sending_without_reply: true },
+        });
+        await db.from("as_oplaty").delete().eq("id", (row as Op).id);
+      }
+    }
+    await refreshPin(cfg);
+    return;
+  }
+
   // Changes about FOPs written in the chat: saved quietly for Claude, who keeps the «заклад → ФОП» list.
   if (text && /фоп/i.test(text) && !msg.document && !CARD_RE.test(text)) {
     const owner = (await db.from("as_people").select("tg_id").eq("role", "owner").maybeSingle()).data?.tg_id;
@@ -196,6 +245,7 @@ export async function onGroupMessage(msg: any) {
   }
 
   const locs = await activeLocations();
+  const kudy = await kudyList();
 
   // An invoice/act file (PDF) = a FOP request. Acts from a supplier already in the list are closing documents, not new payments.
   const isPdf = msg.document && ((msg.document.mime_type ?? "").includes("pdf") || /\.pdf$/i.test(msg.document.file_name ?? ""));
@@ -210,7 +260,7 @@ export async function onGroupMessage(msg: any) {
     }
     await create(cfg, {
       chat_id: chat, msg_id: msg.message_id, kind: "fop", status: "open", author, file_name: msg.document.file_name ?? null,
-      sum: r.sum, recipient: r.recipient, purpose: r.purpose, edrpou: r.edrpou, location: findLocation(`${text} ${msg.document.file_name ?? ""}`, locs),
+      sum: r.sum, recipient: r.recipient, purpose: r.purpose, edrpou: r.edrpou, location: findLocation(`${text} ${msg.document.file_name ?? ""}`, locs, kudy),
     }, msg.message_id);
     return;
   }
@@ -219,38 +269,36 @@ export async function onGroupMessage(msg: any) {
   if (text && CARD_RE.test(text) && !reply) {
     await create(cfg, {
       chat_id: chat, msg_id: msg.message_id, kind: "card", status: "open", author,
-      sum: sumOf(text), recipient: null, purpose: purposeOf(text), location: findLocation(text, locs),
+      sum: sumOf(text), recipient: null, purpose: purposeOf(text), location: findLocation(text, locs, kudy),
     }, msg.message_id);
     return;
   }
 
   // Text (or a photo of an invoice) with a sum that tags someone or says «оплат…/рахун…» = a FOP request without a PDF.
-  // deno-lint-ignore no-explicit-any
-  const tagged = [...(msg.entities ?? []), ...(msg.caption_entities ?? [])].some((e: any) => e.type === "mention" || e.type === "text_mention");
-  const asks = tagged || /оплат|рахун|сплат/i.test(text);
+  const asks = tagged || asksWords;
   if (!reply && asks && (photo || imageDoc)) {
     const r = await readFile(imageDoc ?? photo);
     await create(cfg, {
       chat_id: chat, msg_id: msg.message_id, kind: "fop", status: "open", author,
-      sum: r.sum ?? sumOf(text), recipient: r.recipient, purpose: r.purpose ?? purposeOf(text), edrpou: r.edrpou, location: findLocation(text, locs),
+      sum: r.sum ?? sumOf(text), recipient: r.recipient, purpose: r.purpose ?? purposeOf(text), edrpou: r.edrpou, location: findLocation(text, locs, kudy),
     }, msg.message_id);
     return;
   }
   if (!reply && asks && text && sumOf(text) != null && !msg.document) {
     await create(cfg, {
       chat_id: chat, msg_id: msg.message_id, kind: "fop", status: "open", author,
-      sum: sumOf(text), recipient: null, purpose: purposeOf(text), location: findLocation(text, locs),
+      sum: sumOf(text), recipient: null, purpose: purposeOf(text), location: findLocation(text, locs, kudy),
     }, msg.message_id);
     return;
   }
 
   // A text reply to a request («Оплата за сайт Листопад @Solomiia», «Шептицький»): fills what the card is missing.
-  if (reply && text && !photo && !imageDoc) {
+  if (reply && text.length >= 3 && !photo && !imageDoc) {
     const { data } = await db.from("as_oplaty").select("*").eq("chat_id", chat).or(`msg_id.eq.${reply},card_msg_id.eq.${reply}`).maybeSingle();
     const o = data as Op | null;
     if (o && o.status === "open") {
       const patch: Partial<Op> = {};
-      const loc = findLocation(text, locs);
+      const loc = findLocation(text, locs, kudy);
       if (loc && !o.location) patch.location = loc;
       if (!o.purpose) patch.purpose = purposeOf(text);
       if (o.sum == null && sumOf(text) != null) patch.sum = sumOf(text);
@@ -302,10 +350,10 @@ export async function onGroupCallback(cb: any): Promise<boolean> {
   const by = who(cb.from);
 
   if (action === "loc") {
-    const locs = await activeLocations();
+    const kudy = await kudyList();
     const rows: { text: string; callback_data: string }[][] = [];
-    locs.forEach((l, i) => {
-      const b = { text: l.name.slice(0, 30), callback_data: `op:set:${o.id}:${l.id}` };
+    kudy.forEach((k, i) => {
+      const b = { text: k.slice(0, 30), callback_data: `op:set:${o.id}:${i}` };
       if (i % 2 === 0) rows.push([b]);
       else rows[rows.length - 1].push(b);
     });
@@ -315,9 +363,9 @@ export async function onGroupCallback(cb: any): Promise<boolean> {
     return true;
   }
   if (action === "set") {
-    const l = (await activeLocations()).find((x) => x.id === +arg);
-    if (l) await save({ location: l.name });
-    await done(l ? `Заклад: ${l.name}` : undefined);
+    const k = (await kudyList())[+arg];
+    if (k) await save({ location: k });
+    await done(k ? `Куди: ${k}` : undefined);
   } else if (action === "paid") {
     await save({ status: "paid", paid_by: by, paid_at: new Date().toISOString() });
     await done("Позначено як оплачене");
