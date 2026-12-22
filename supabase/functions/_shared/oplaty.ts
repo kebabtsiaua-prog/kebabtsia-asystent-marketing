@@ -138,9 +138,13 @@ async function refreshPin(cfg: Cfg) {
   const fop = ops.filter((o) => o.kind === "fop");
   const card = ops.filter((o) => o.kind === "card");
   const sum = (xs: Op[]) => xs.reduce((s, o) => s + (o.sum ?? 0), 0);
-  const parts = ["📌 <b>Неоплачене</b> (бот оновлює цей список сам)"];
-  parts.push(fop.length ? `\n<b>ФОП (${fop.length}, ${money(sum(fop))})</b>\n${fop.map(line).join("\n")}` : "\n<b>ФОП</b>: усе оплачено ✅");
-  parts.push(card.length ? `\n<b>На картку (${card.length}, ${money(sum(card))})</b>\n${card.map(line).join("\n")}` : "\n<b>На картку</b>: усе оплачено ✅");
+  // Nothing tracked yet and no list pinned: pin nothing (an empty list would read as «all paid»).
+  if (!ops.length && !cfg.pin_msg_id) return;
+  // The bot knows only requests it has seen, so it never claims «усе оплачено».
+  const parts = ["📌 <b>Неоплачене, яке бачить бот</b> (оновлюється сам)"];
+  parts.push(fop.length ? `\n<b>ФОП (${fop.length}, ${money(sum(fop))})</b>\n${fop.map(line).join("\n")}` : "\n<b>ФОП</b>: нових запитів немає");
+  parts.push(card.length ? `\n<b>На картку (${card.length}, ${money(sum(card))})</b>\n${card.map(line).join("\n")}` : "\n<b>На картку</b>: нових запитів немає");
+  parts.push("\nСтарі рахунки, скинуті до 22.12, бот не бачить. Щоб додати такий, дай відповідь на нього словом «оплата».");
   const p = kyiv(new Date());
   parts.push(`\n<i>Оновлено ${String(p.h).padStart(2, "0")}:${String(p.mi).padStart(2, "0")}</i>`);
   const text = parts.join("\n").slice(0, 4000);
@@ -186,6 +190,30 @@ export async function onGroupMessage(msg: any) {
 
   // A screenshot sent as a reply to the request or to its card = paid.
   const reply = msg.reply_to_message?.message_id as number | undefined;
+
+  // «оплата» / «#оплата» / a tag, written as a reply to a file or request the bot does not track yet (e.g. sent before
+  // the bot was on, or forwarded then answered «Оплата за сайт Листопад @Solomiia») = make that message a request.
+  // deno-lint-ignore no-explicit-any
+  const tagged0 = [...(msg.entities ?? []), ...(msg.caption_entities ?? [])].some((e: any) => e.type === "mention" || e.type === "text_mention");
+  const target = msg.reply_to_message;
+  if (reply && target && !target.from?.is_bot && !(photo || imageDoc) && (/оплат|рахун|сплат/i.test(text) || tagged0) && !/^оплачено/i.test(text)) {
+    const { count } = await db.from("as_oplaty").select("id", { count: "exact", head: true }).eq("chat_id", chat).or(`msg_id.eq.${reply},card_msg_id.eq.${reply}`);
+    if (!count) {
+      const locs0 = await activeLocations();
+      const kudy0 = await kudyList();
+      const ttext: string = (target.text ?? target.caption ?? "").trim();
+      const tfile = target.document ?? (target.photo?.length ? target.photo[target.photo.length - 1] : null);
+      const r = tfile ? await readFile(tfile) : { sum: null, recipient: null, purpose: null, edrpou: null, doc: "інше" };
+      const both = `${text} ${ttext} ${target.document?.file_name ?? ""}`;
+      const isCard = CARD_RE.test(ttext);
+      await create(cfg, {
+        chat_id: chat, msg_id: reply, kind: isCard ? "card" : "fop", status: "open", author: who(target.from) || author, file_name: target.document?.file_name ?? null,
+        sum: r.sum ?? sumOf(ttext) ?? sumOf(text), recipient: r.recipient, purpose: purposeOf(text.replace(/#?оплата/i, "")) ?? r.purpose ?? purposeOf(ttext),
+        edrpou: r.edrpou, location: findLocation(both, locs0, kudy0),
+      }, reply);
+      return;
+    }
+  }
   if (reply && (photo || imageDoc)) {
     const { data } = await db.from("as_oplaty").select("*").eq("chat_id", chat).or(`msg_id.eq.${reply},card_msg_id.eq.${reply}`).maybeSingle();
     if (data && (data as Op).status === "open") {
