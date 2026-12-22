@@ -9,7 +9,7 @@ import { activeLocations, b64, db, esc, type Location } from "./common.ts";
 import { tg, tgFile } from "./telegram.ts";
 import { kyiv, kyivDay } from "./time.ts";
 
-type Cfg = { chat_id: number; enabled: boolean; delete?: number[]; deleted?: Record<string, boolean | string>; pin_msg_id?: number; remind_msg_id?: number; remind_day?: string; tag?: string };
+type Cfg = { chat_id: number; enabled: boolean; fop_tg?: number; delete?: number[]; deleted?: Record<string, boolean | string>; pin_msg_id?: number; remind_msg_id?: number; remind_day?: string; tag?: string };
 type Op = {
   id: number; chat_id: number; msg_id: number; card_msg_id: number | null; kind: "fop" | "card"; status: "open" | "paid" | "cancelled";
   author: string; file_name: string | null; sum: number | null; recipient: string | null; purpose: string | null; edrpou: string | null;
@@ -183,6 +183,16 @@ export async function onGroupMessage(msg: any) {
     return;
   }
   if (msg.from?.is_bot) return;
+  // Remember who pays FOP invoices (Соломія), to tag her in reminders: from her own messages or a tag of her.
+  if (!cfg.fop_tg) {
+    // deno-lint-ignore no-explicit-any
+    const ment = [...(msg.entities ?? []), ...(msg.caption_entities ?? [])].find((e: any) => e.type === "text_mention" && /solom|солом/i.test(e.user?.first_name ?? ""));
+    const id = /solom|солом/i.test(who(msg.from)) ? msg.from.id : ment?.user?.id;
+    if (id) {
+      cfg.fop_tg = id;
+      await kvSet("oplaty", { ...((await kvGet<Cfg>("oplaty")) ?? cfg), fop_tg: id });
+    }
+  }
   const text: string = (msg.text ?? msg.caption ?? "").trim();
   const author = who(msg.from);
   const photo = msg.photo?.length ? msg.photo[msg.photo.length - 1] : null;
@@ -436,14 +446,20 @@ export async function oplatyTick(now: number): Promise<string> {
   const next: Cfg = { ...cfg, remind_day: today };
   if (cfg.remind_msg_id) await tg("deleteMessage", { chat_id: cfg.chat_id, message_id: cfg.remind_msg_id });
   delete next.remind_msg_id;
-  if (fop.length) {
-    const total = fop.reduce((s, o) => s + (o.sum ?? 0), 0);
-    const tag = cfg.tag ? `${cfg.tag}, ` : "";
-    const text = `🕛 ${tag}час оплат: неоплачених рахунків ФОП ${fop.length} на ${money(total)}. Список у закріпленому повідомленні, скрін оплати надсилай відповіддю на файл.`;
-    const sent = await tg("sendMessage", { chat_id: cfg.chat_id, text, ...(cfg.pin_msg_id ? { reply_parameters: { message_id: cfg.pin_msg_id, allow_sending_without_reply: true } } : {}) });
+  const card = (await openOps(cfg.chat_id)).filter((o) => o.kind === "card");
+  if (fop.length || card.length) {
+    // Tags the person who pays: Соломія for FOP, the owner for card requests. Lists the requests themselves.
+    const owner = (await db.from("as_people").select("tg_id,name").eq("role", "owner").maybeSingle()).data;
+    const mention = (id: number | undefined, name: string) => id ? `<a href="tg://user?id=${id}">${esc(name)}</a>` : esc(name);
+    const total = (xs: Op[]) => xs.reduce((s, o) => s + (o.sum ?? 0), 0);
+    const parts = ["🕛 <b>Неоплачені запити, які бачить бот</b>"];
+    if (fop.length) parts.push(`\n${mention(cfg.fop_tg, "Соломія")}, ФОП ${fop.length} на ${money(total(fop))}:\n${fop.map(line).join("\n")}`);
+    if (card.length) parts.push(`\n${mention(owner?.tg_id, owner?.name ?? "власник")}, на картку ${card.length} на ${money(total(card))}:\n${card.map(line).join("\n")}`);
+    parts.push("\nСкрін оплати надсилай відповіддю на рахунок.");
+    const sent = await tg("sendMessage", { chat_id: cfg.chat_id, text: parts.join("\n").slice(0, 4000), parse_mode: "HTML", link_preview_options: { is_disabled: true } });
     if (sent.result?.message_id) next.remind_msg_id = sent.result.message_id;
   }
   await kvSet("oplaty", next);
   await refreshPin(next);
-  return fop.length ? `reminded ${fop.length}` : "nothing unpaid";
+  return fop.length || card.length ? `reminded ${fop.length}+${card.length}` : "nothing unpaid";
 }
