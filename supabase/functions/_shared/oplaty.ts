@@ -217,14 +217,63 @@ export async function onGroupMessage(msg: any) {
 
   // A card request: text with a card number («локація / за що / сума / номер картки»).
   if (text && CARD_RE.test(text) && !reply) {
-    const sums = [...text.replace(CARD_RE, "").matchAll(/(\d[\d\s]{0,9}(?:[.,]\d{1,2})?)\s*(?:грн|₴|uah)?/gi)]
-      .map((m) => Number(m[1].replace(/\s/g, "").replace(",", "."))).filter((n) => n >= 10);
-    const purpose = text.replace(CARD_RE, "").split(/\n|\//).map((s) => s.trim()).filter((s) => s && !/^\d[\d\s.,]*(грн|₴)?$/i.test(s)).join(" · ").slice(0, 80);
     await create(cfg, {
       chat_id: chat, msg_id: msg.message_id, kind: "card", status: "open", author,
-      sum: sums.length ? Math.max(...sums) : null, recipient: null, purpose: purpose || null, location: findLocation(text, locs),
+      sum: sumOf(text), recipient: null, purpose: purposeOf(text), location: findLocation(text, locs),
     }, msg.message_id);
+    return;
   }
+
+  // Text (or a photo of an invoice) with a sum that tags someone or says «оплат…/рахун…» = a FOP request without a PDF.
+  // deno-lint-ignore no-explicit-any
+  const tagged = [...(msg.entities ?? []), ...(msg.caption_entities ?? [])].some((e: any) => e.type === "mention" || e.type === "text_mention");
+  const asks = tagged || /оплат|рахун|сплат/i.test(text);
+  if (!reply && asks && (photo || imageDoc)) {
+    const r = await readFile(imageDoc ?? photo);
+    await create(cfg, {
+      chat_id: chat, msg_id: msg.message_id, kind: "fop", status: "open", author,
+      sum: r.sum ?? sumOf(text), recipient: r.recipient, purpose: r.purpose ?? purposeOf(text), edrpou: r.edrpou, location: findLocation(text, locs),
+    }, msg.message_id);
+    return;
+  }
+  if (!reply && asks && text && sumOf(text) != null && !msg.document) {
+    await create(cfg, {
+      chat_id: chat, msg_id: msg.message_id, kind: "fop", status: "open", author,
+      sum: sumOf(text), recipient: null, purpose: purposeOf(text), location: findLocation(text, locs),
+    }, msg.message_id);
+    return;
+  }
+
+  // A text reply to a request («Оплата за сайт Листопад @Solomiia», «Шептицький»): fills what the card is missing.
+  if (reply && text && !photo && !imageDoc) {
+    const { data } = await db.from("as_oplaty").select("*").eq("chat_id", chat).or(`msg_id.eq.${reply},card_msg_id.eq.${reply}`).maybeSingle();
+    const o = data as Op | null;
+    if (o && o.status === "open") {
+      const patch: Partial<Op> = {};
+      const loc = findLocation(text, locs);
+      if (loc && !o.location) patch.location = loc;
+      if (!o.purpose) patch.purpose = purposeOf(text);
+      if (o.sum == null && sumOf(text) != null) patch.sum = sumOf(text);
+      if (Object.keys(patch).length) {
+        const { data: upd } = await db.from("as_oplaty").update(patch).eq("id", o.id).select().single();
+        if (upd) await editCard(upd as Op);
+        await refreshPin(cfg);
+      }
+    }
+  }
+}
+
+// The largest amount in a text, ignoring card numbers, dates and times.
+function sumOf(text: string): number | null {
+  const clean = text.replace(CARD_RE, " ").replace(/\d{1,2}[.:]\d{2}(?:[.:]\d{2,4})?/g, " ").replace(/@\S+/g, " ");
+  const sums = [...clean.matchAll(/(\d[\d\s]{0,9}(?:[.,]\d{1,2})?)\s*(?:грн|₴|uah)?/gi)]
+    .map((m) => Number(m[1].replace(/\s/g, "").replace(",", "."))).filter((n) => n >= 10 && n < 10_000_000);
+  return sums.length ? Math.max(...sums) : null;
+}
+function purposeOf(text: string): string | null {
+  const p = text.replace(CARD_RE, "").replace(/@\S+/g, "").split(/\n|\//).map((s) => s.trim())
+    .filter((s) => s && !/^\d[\d\s.,]*(грн|₴)?$/i.test(s)).join(" · ").slice(0, 80);
+  return p || null;
 }
 
 // Buttons on the cards. Anyone in the payments chat may press them; returns false for other chats.
