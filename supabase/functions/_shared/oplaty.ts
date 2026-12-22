@@ -9,7 +9,7 @@ import { activeLocations, b64, db, esc, type Location } from "./common.ts";
 import { tg, tgFile } from "./telegram.ts";
 import { kyiv, kyivDay } from "./time.ts";
 
-type Cfg = { chat_id: number; enabled: boolean; fop_tg?: number; delete?: number[]; deleted?: Record<string, boolean | string>; pin_msg_id?: number; remind_msg_id?: number; remind_day?: string; tag?: string };
+type Cfg = { chat_id: number; enabled: boolean; fop_tg?: number; delete?: number[]; refresh?: number[]; deleted?: Record<string, boolean | string>; pin_msg_id?: number; remind_msg_id?: number; remind_day?: string; tag?: string };
 type Op = {
   id: number; chat_id: number; msg_id: number; card_msg_id: number | null; kind: "fop" | "card"; status: "open" | "paid" | "cancelled";
   author: string; file_name: string | null; sum: number | null; recipient: string | null; purpose: string | null; edrpou: string | null;
@@ -193,7 +193,11 @@ export async function onGroupMessage(msg: any) {
       await kvSet("oplaty", { ...((await kvGet<Cfg>("oplaty")) ?? cfg), fop_tg: id });
     }
   }
-  const text: string = (msg.text ?? msg.caption ?? "").trim();
+  const raw: string = msg.text ?? msg.caption ?? "";
+  // The text without the tags themselves («Соломія Кебабця», @Solomiia), so a tag never ends up in «За що».
+  const text: string = withoutMentions(raw, [...(msg.entities ?? []), ...(msg.caption_entities ?? [])]).trim();
+  // Who pays: a request that says «ФОП» or tags Соломія is paid by her (FOP), even if it carries a card number.
+  const forFop = /фоп/i.test(raw) || mentionsSolomiia(msg);
   const author = who(msg.from);
   const photo = msg.photo?.length ? msg.photo[msg.photo.length - 1] : null;
   const imageDoc = msg.document && String(msg.document.mime_type ?? "").startsWith("image/") ? msg.document : null;
@@ -215,7 +219,7 @@ export async function onGroupMessage(msg: any) {
       const tfile = target.document ?? (target.photo?.length ? target.photo[target.photo.length - 1] : null);
       const r = tfile ? await readFile(tfile) : { sum: null, recipient: null, purpose: null, edrpou: null, doc: "інше" };
       const both = `${text} ${ttext} ${target.document?.file_name ?? ""}`;
-      const isCard = CARD_RE.test(ttext);
+      const isCard = CARD_RE.test(ttext) && !/фоп/i.test(ttext) && !forFop;
       await create(cfg, {
         chat_id: chat, msg_id: reply, kind: isCard ? "card" : "fop", status: "open", author: who(target.from) || author, file_name: target.document?.file_name ?? null,
         sum: r.sum ?? sumOf(ttext) ?? sumOf(text), recipient: r.recipient, purpose: purposeOf(text.replace(/#?оплата/i, "")) ?? r.purpose ?? purposeOf(ttext),
@@ -306,7 +310,7 @@ export async function onGroupMessage(msg: any) {
   // A card request: text with a card number («локація / за що / сума / номер картки»).
   if (text && CARD_RE.test(text) && !reply) {
     await create(cfg, {
-      chat_id: chat, msg_id: msg.message_id, kind: "card", status: "open", author,
+      chat_id: chat, msg_id: msg.message_id, kind: forFop ? "fop" : "card", status: "open", author,
       sum: sumOf(text), recipient: null, purpose: purposeOf(text), location: findLocation(text, locs, kudy),
     }, msg.message_id);
     return;
@@ -347,6 +351,23 @@ export async function onGroupMessage(msg: any) {
       }
     }
   }
+}
+
+// Removes the text of tags (mention / text_mention) by their offsets; Telegram counts offsets in UTF-16, as JS does.
+// deno-lint-ignore no-explicit-any
+function withoutMentions(text: string, ents: any[]): string {
+  const ms = ents.filter((e) => e.type === "mention" || e.type === "text_mention").sort((a, b) => b.offset - a.offset);
+  let t = text;
+  for (const e of ms) t = t.slice(0, e.offset) + " " + t.slice(e.offset + e.length);
+  return t.replace(/[ \t]{2,}/g, " ");
+}
+// deno-lint-ignore no-explicit-any
+function mentionsSolomiia(msg: any): boolean {
+  const raw: string = msg.text ?? msg.caption ?? "";
+  // deno-lint-ignore no-explicit-any
+  return [...(msg.entities ?? []), ...(msg.caption_entities ?? [])].some((e: any) =>
+    (e.type === "text_mention" && /solom|солом/i.test(`${e.user?.first_name ?? ""} ${e.user?.username ?? ""}`)) ||
+    (e.type === "mention" && /solom|солом/i.test(raw.slice(e.offset, e.offset + e.length))));
 }
 
 // The largest amount in a text, ignoring card numbers, dates and times.
@@ -438,6 +459,16 @@ export async function oplatyTick(now: number): Promise<string> {
     if (next.pin_msg_id && cfg.delete.includes(next.pin_msg_id)) delete next.pin_msg_id;
     await kvSet("oplaty", next);
     cfg = next;
+  }
+  // Claude can correct a request in the table and ask the bot to redraw its card and the list: ids in cfg.refresh.
+  if (cfg.refresh?.length) {
+    const { data } = await db.from("as_oplaty").select("*").in("id", cfg.refresh);
+    for (const o of (data ?? []) as Op[]) await editCard(o);
+    const next: Cfg = { ...cfg };
+    delete next.refresh;
+    await kvSet("oplaty", next);
+    cfg = next;
+    await refreshPin(cfg);
   }
   const p = kyiv(new Date(now));
   const today = kyivDay(new Date(now));
