@@ -126,11 +126,12 @@ function tabs() {
   return t;
 }
 function navHtml(kind) {
-  const cur = { task: "den", add: "add", dept: "team", person: "team", doc: "rules", docedit: "rules", survey: "me", week: "me" }[route.name] || route.name;
+  const cur = { task: "den", add: "add", dept: "team", person: "team", doc: "rules", docedit: "rules", survey: "survey", week: "me" }[route.name] || route.name;
   const btn = ([key, label, icon], badge) => `<button type="button" data-go="${key}" ${cur === key ? 'aria-current="page"' : ""}>${kind === "dock" ? `<span class="pi">${icon}${badge ? `<i class="dot" aria-label="${badge}"></i>` : ""}</span>` : icon}${label}${kind !== "dock" && badge ? `<em class="badge">${badge}</em>` : ""}</button>`;
   const badges = { rules: boot && boot.unread_docs ? boot.unread_docs : 0, me: boot && boot.survey && !boot.survey.done_at ? "!" : 0 };
-  const items = tabs().map((t) => btn(t, badges[t[0]]));
+  const items = tabs().map((t) => btn(t, kind !== "dock" && t[0] === "me" ? 0 : badges[t[0]]));
   if (kind === "dock") { items.splice(2, 0, `<button type="button" class="plus" data-go="add" aria-label="Нова задача">${ICON.plus}</button>`); return items.join(""); }
+  if (boot) items.splice(4, 0, btn(["survey", "Анкета посади", ICON.form], boot.survey && !boot.survey.done_at ? "!" : 0));
   if (boot && boot.cabinet) items.push(btn(["ceo", boot.me.role === "ceo" || boot.me.admin ? "Кабінет СЕО" : "Мій відділ", ICON.ceo]));
   if (boot && boot.me.admin) items.push(btn(["admin", "Люди і доступ", ICON.people], boot.pending || 0));
   return items.join("");
@@ -257,6 +258,7 @@ function renderDay() {
             <div><i>${ICON.back}</i>З минулих днів<b>${carried.length}</b></div>
           </div>
         </section>
+        ${surveyNudge()}
         <div class="sect"><h2>Потребує тебе</h2><span>${s.needs.length}</span></div>
         ${needs}
       </div>
@@ -266,6 +268,11 @@ function renderDay() {
         <div class="list" role="tabpanel">${rows}<button type="button" class="add-inline" data-go="add"><i>${ICON.plusS}</i>Додати задачу</button></div>
       </div>
     </div>`);
+}
+function surveyNudge() {
+  const sv = boot && boot.survey;
+  if (!sv || sv.done_at) return "";
+  return `<button type="button" class="nudge" data-go="survey"><i>${ICON.form}</i><div><b>Анкета посади</b><span>${sv.answered ? `${sv.answered} з ${sv.total} питань · продовж, де зупинився` : `${sv.total} питань, ~20 хвилин · зберігається само`}</span></div><em>${sv.answered ? "Продовжити" : "Пройти"}</em></button>`;
 }
 SCREENS.den = async function loadDay() {
   if (state) renderDay(); else loading(180);
@@ -683,12 +690,12 @@ function renderQuestion() {
     input = options.length
       ? `<p class="hint">Задачі з твоєї відповіді на питання 4. Натискай, друкувати не треба. Обрано <b id="pickN">${chosen.length}</b> з 5.</p><div class="picks">${options.map((o) => `<button type="button" class="pick" aria-pressed="${chosen.includes(o)}" data-pick="${esc(o)}">${esc(o)}</button>`).join("")}</div>`
       : `<div class="calm"><i>${ICON.alert}</i><div>Спершу перелічи задачі в питанні 4, тоді тут можна буде вибрати 5 головних.</div></div>`;
-  } else input = `<textarea class="inp big" id="answer" rows="7" maxlength="4000" placeholder="${esc(q.example ? "Приклад: " + q.example.split("\n")[0] : "")}">${esc(val || "")}</textarea>`;
+  } else input = `<textarea class="inp big" id="answer" aria-labelledby="qText" rows="7" maxlength="4000" placeholder="${esc(q.example ? "Приклад: " + q.example.split("\n")[0] : "")}">${esc(val || "")}</textarea>`;
   render(`<div class="narrow survey-q">
     <div class="sq-top"><span>Блок ${q.block + 1} з ${survey.blocks.length} · ${esc(b.title)}</span><span id="saved" class="saved">збережено</span></div>
     <div class="segs">${qs.map((_, i) => `<i class="${i < sq ? "on" : i === sq ? "half" : ""}"></i>`).join("")}</div>
     <div class="date">Питання ${sq + 1} з ${qs.length}</div>
-    <h1 class="q">${esc(q.text)}</h1>
+    <h1 class="q" id="qText">${esc(q.text)}</h1>
     <div class="whyq"><b>Навіщо питаємо</b>${esc(q.why)}</div>
     ${input}
     ${q.example && q.kind !== "pick5" ? `<p class="hint">Приклад: «${esc(q.example.replace(/\n/g, "; "))}»</p>` : ""}
@@ -971,11 +978,39 @@ function demoData() {
   return {
     boot: { me: { id: 1, name: "Твоє імʼя", position: "твоя посада", role: "ceo", admin: true, dept_id: 1 }, cabinet: true,
       people: [{ id: 1, name: "Твоє імʼя", position: "твоя посада", dept_id: 1 }, { id: 2, name: "Колега", position: "посада колеги", dept_id: 1 }, { id: 3, name: "Колега 2", position: "посада колеги", dept_id: 2 }],
-      depts: [{ id: 1, name: "Відділ 1", color: "t" }, { id: 2, name: "Відділ 2", color: "p" }], survey: { answered: 4, total: 17, blocks: [{ title: "Посада", total: 3, done: 3 }, { title: "Задачі", total: 6, done: 1 }, { title: "Відповідальність і рішення", total: 3, done: 0 }, { title: "З ким ти працюєш", total: 4, done: 0 }, { title: "Вміння", total: 1, done: 0 }], next: 1, done_at: null }, unread_docs: 1, pending: 1, rules_ok: false },
+      depts: [{ id: 1, name: "Відділ 1", color: "t" }, { id: 2, name: "Відділ 2", color: "p" }], survey: { answered: 0, total: 17, blocks: [], next: 0, done_at: null }, unread_docs: 1, pending: 1, rules_ok: false },
     day: { name: "", position: "", day: plusDays(0), wd: now.getDay(), tasks,
       needs: [{ ...tasks[1], why: "new" }, { ...tasks[0], why: "late" }, { ...review, why: "review" }],
       given: [T(8, "Макет меню", "open", { mine: false, doer: 2, doer_name: "Колега", deadline: at(12, 0, 2) })] },
   };
+}
+// The same 17 questions as the server (survey.ts), with neutral examples.
+const DEMO_SURVEY = [
+  ["Посада", [["q1", "Твоя посада, відділ і скільки ти на ній працюєш?", "Базові дані для «Структури».", "Маркетолог, маркетинг, 2 роки"],
+    ["q2", "Кому ти підпорядковуєшся і хто підпорядковується тобі?", "Так зʼявляються лінії «хто кому звітує».", "Звітую керівнику маркетингу. Мені: двоє маркетологів"],
+    ["q3", "Твій графік і де ти працюєш: офіс, локації, виїзди?", "Видно, хто буває на локаціях і хто на звʼязку у вихідні.", "Пн–пт 10–19, офіс; раз на тиждень обʼїжджаю локації"]]],
+  ["Задачі", [["q4", "Перелічи всі задачі, які робиш регулярно, одна в рядок. Біля кожної напиши, як часто: щодня, щотижня чи щомісяця.", "Перелік задач — основа посадової.", "Пуш-сповіщення по містах — щотижня\nЗвіт по пушах — щомісяця"],
+    ["q5", "Які 5 задач із цього списку найголовніші для твоєї посади?", "5 головних обовʼязків посади, без перетину з іншими.", "", "pick5"],
+    ["q6", "Які задачі бувають лише в певні періоди: свята, сезон, відкриття точок, звітні дати?", "Рідкісні задачі найчастіше забувають.", "Перед відкриттям точки: матеріали і банери за 2 тижні"],
+    ["q7", "Які задачі ти робиш, хоча вони, на твою думку, мали б бути в іншої посади?", "Так видно дублі і нічийні задачі.", "Замовляю друк флаєрів, хоча це міг би робити дизайн"],
+    ["q8", "Які звіти ти робиш, кому і коли?", "Регулярні звіти стануть задачами з нагадуванням.", "Звіт по пушах керівнику, 1-го числа"],
+    ["q9", "Що заважає тобі працювати швидше?", "Перешкоди в процесах, які можна прибрати.", "Довго чекаю погодження макетів"]]],
+  ["Відповідальність і рішення", [["q10", "За які задачі відповідаєш ти, а в яких допомагаєш колегам?", "Хто головний, а хто допомагає.", "Відповідаю за пуші. Допомагаю з текстами"],
+    ["q11", "З ким ти радишся перед рішенням, а кого лише ставиш до відома?", "Без цього половина чатів «а чому мені не сказали».", "Перед акцією раджусь з керівником, операційного ставлю до відома"],
+    ["q12", "Що ти вирішуєш самостійно, а що погоджуєш і з ким?", "Межі рішень посади.", "Тексти пушів сам, бюджет погоджую з керівником"]]],
+  ["З ким ти працюєш", [["q13", "Від кого ти отримуєш задачі або інформацію?", "Вхідні потоки між відділами.", "Задачі від керівника, цифри продажів від операційного"],
+    ["q14", "Кому ти віддаєш результат своєї роботи?", "Вихідні потоки між відділами.", "Макети — дизайну, правила акцій — адміністраторам"],
+    ["q15", "З ким поза офісом ти працюєш напряму: локації, підрядники, партнери, гості?", "Зовнішні контакти посади.", "Сервіси доставки, друкарня"],
+    ["q16", "Хто тебе замінює у відпустці і що цій людині треба знати?", "Щоб робота не стояла, коли тебе немає.", "Колега з відділу. Їй треба знати, де лежить пуш-план і контакти партнерів"]]],
+  ["Вміння", [["q17", "Які в тебе вміння, навички і таланти, зокрема поза посадою?", "Щоб знати, до кого звернутися з незвичною задачею.", "Фотографую, монтую відео, знаю польську"]]],
+].map(([title, qs]) => ({ title, questions: qs.map(([key, text, why, example, kind]) => ({ key, text, why, example, ...(kind ? { kind } : {}) })) }));
+function demoSurvey() {
+  const sv = (demoCache && demoCache.survey) || { answers: {}, done_at: null };
+  const filled = (k) => { const v = sv.answers[k]; return Array.isArray(v) ? v.length > 0 : typeof v === "string" && v.trim().length > 0; };
+  const blocks = DEMO_SURVEY.map((b) => ({ title: b.title, total: b.questions.length, done: b.questions.filter((q) => filled(q.key)).length }));
+  const total = blocks.reduce((a, b) => a + b.total, 0);
+  return { blocks: DEMO_SURVEY, answers: sv.answers, done_at: sv.done_at, reviewed_at: null, review_note: "",
+    progress: { answered: blocks.reduce((a, b) => a + b.done, 0), total, blocks, next: blocks.findIndex((b) => b.done < b.total) } };
 }
 let demoCache = null;
 async function demoCall(action, extra) {
@@ -984,7 +1019,7 @@ async function demoCall(action, extra) {
   const d = demoCache;
   const ro = () => { throw new Error("demo"); };
   switch (action) {
-    case "boot": return d.boot;
+    case "boot": { const r = demoSurvey(); return { ...d.boot, survey: { ...r.progress, done_at: r.done_at } }; }
     case "day": return d.day;
     case "toggle": { const t = d.day.tasks.find((x) => x.id === extra.id); t.status = extra.done ? "done" : "open"; t.done_at = extra.done ? new Date().toISOString() : null; return d.day; }
     case "task": {
@@ -1006,9 +1041,17 @@ async function demoCall(action, extra) {
       const cal = Array.from({ length: days }, (_, i) => { const dd = new Date(from + "T12:00:00"); dd.setDate(dd.getDate() + i); const s = iso(dd); return { day: s, state: s > plusDays(0) ? "future" : dd.getDay() % 6 === 0 ? "off" : i % 5 === 3 ? "no" : "yes" }; });
       return { name: "Твоє імʼя", position: "твоя посада", dept: "Відділ 1", period: week ? "week" : "month", from, to: cal[cal.length - 1].day, key: "demo", closed: bars.reduce((a, b) => a + b.n, 0), total: bars.reduce((a, b) => a + b.of, 0), on_time: 86, late: 1, carried: 2, gave: 3, reports: cal.filter((c) => c.state === "yes").length, work_days: cal.filter((c) => c.state === "yes" || c.state === "no").length, bars, calendar: cal, main: "",
         last_week: { from: plusDays(-wd - 7), to: plusDays(-wd - 1), key: "demo", closed: 22, total: 26, on_time: 85, carried: 2, late: [{ id: 1, title: "Звіт по пушах", deadline: new Date(Date.now() - 864e5).toISOString() }], open: [{ id: 4, title: "Фото нового кебабу", status: "waiting" }], by_day: [5, 4, 3, 5, 4, 1].map((n, i) => ({ label: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][i], n })), main: "" },
-        survey: d.boot.survey, survey_done: null };
+        survey: demoSurvey().progress, survey_done: demoSurvey().done_at };
     }
-    case "survey": return { blocks: [{ title: "Посада", questions: [{ key: "q1", text: "Твоя посада, відділ і скільки ти на ній працюєш?", why: "Базові дані для «Структури».", example: "Старший маркетолог, маркетинг, 2 роки" }] }], answers: {}, progress: { answered: 0, total: 1, blocks: [{ title: "Посада", total: 1, done: 0 }], next: 0 }, done_at: null };
+    case "survey": return demoSurvey();
+    case "survey_save": {
+      const sv = d.survey || (d.survey = { answers: {}, done_at: null });
+      Object.assign(sv.answers, extra.answers || {});
+      const r = demoSurvey();
+      if (extra.done) { if (r.progress.answered < r.progress.total) throw new Error("survey_left"); sv.done_at = new Date().toISOString(); }
+      d.boot.survey = { ...r.progress, done_at: sv.done_at };
+      return demoSurvey();
+    }
     case "ceo": return { period: "week", title: "Огляд компанії", on_time: 81, in_work: 64, people: 14, late: 9, decisions: [review], weeks: [78, 85, 81, 92, 96, 70].map((n, i) => ({ label: `${i * 7 + 1}.12`, n })), depts: [{ id: 1, name: "Відділ 1", color: "t", people: 4, on_time: 88, late: 2, review: 3 }, { id: 2, name: "Відділ 2", color: "p", people: 2, on_time: 74, late: 3, review: 1 }], load: [{ id: 2, name: "Колега", dept: "Відділ 1", n: 11 }, { id: 1, name: "Твоє імʼя", dept: "Відділ 1", n: 6 }, { id: 3, name: "Колега 2", dept: "Відділ 2", n: 4 }], burning: [{ ...d.day.tasks[0], days: 3 }] };
     case "admin_people": return { people: [{ tg_id: 1, name: "Твоє імʼя", position: "твоя посада", status: "active", is_admin: true, dept_id: 1, manager_id: null, role: "ceo", ask_me: "", not_me: "" }, { tg_id: 4, name: "Новий колега", position: "посада", status: "pending", is_admin: false, dept_id: null, manager_id: null, role: "staff", ask_me: "", not_me: "" }], depts: [{ id: 1, name: "Відділ 1", about: "", color: "t", head_id: 1 }] };
     default: return ro();
